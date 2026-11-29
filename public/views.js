@@ -29,12 +29,12 @@ export function connection(nexent) {
     </a>`;
 }
 
-export function toolbar(view, data) {
+export function toolbar(view, data, canImport) {
   return `<div class="crumbs"><span>金融审查</span>${icon('right')}<strong>${navigation[view].label}</strong></div>
     <div class="top-actions">
-      ${data ? `<button class="icon-button" type="button" data-action="search" aria-label="搜索证据" title="搜索证据">${icon('search')}</button>
-        <button class="button" type="button" data-action="import">${icon('import')}导入披露</button>
-        ${view === 'overview' ? `<button class="button primary" type="button" data-action="save">${icon('save')}保存底稿</button>` : ''}` : ''}
+      ${data ? `<button class="icon-button" type="button" data-action="search" aria-label="搜索证据" title="搜索证据">${icon('search')}</button>` : ''}
+      ${canImport ? `<button class="button" type="button" data-action="import">${icon('import')}导入年报</button>` : ''}
+      ${data && view === 'overview' ? `<button class="button primary" type="button" data-action="save">${icon('save')}保存底稿</button>` : ''}
     </div>`;
 }
 

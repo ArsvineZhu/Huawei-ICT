@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { resolve } from "node:path";
 import { AppError, sameSecret } from "./storage";
-import { KnowledgeError } from "../knowledge";
+import { KnowledgeError } from "@nous/knowledge";
 import { openApplication, root } from "./application";
 import { createMcpHandler } from "./mcp";
-import { caseQuery, date, decisionInput, disclosureImport, id, observationInput, proposalInput } from "./schema";
+import { maxDisclosurePdfBytes, PdfParseError } from "./pdf";
+import { caseQuery, date, decisionInput, id, observationInput, pdfRegistration, proposalInput } from "./schema";
 
 const app = await openApplication();
 const mcp = createMcpHandler(app);
@@ -39,6 +40,10 @@ async function body(request: Request) {
 async function fileResponse(request: Request, path: string) {
   const file = Bun.file(path);
   if (!await file.exists()) throw new AppError(404, "FILE_NOT_FOUND", "找不到本地文件。");
+  return blobResponse(request, file);
+}
+
+function blobResponse(request: Request, file: Blob) {
   const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("Range") ?? "");
   if (range) {
     const [, from, to] = range;
@@ -57,13 +62,14 @@ const server = Bun.serve({
   hostname: host,
   port: Number(Bun.env.PORT ?? 4173),
   idleTimeout: 255,
+  maxRequestBodySize: maxDisclosurePdfBytes + 64 * 1024,
   async fetch(request) {
     const url = new URL(request.url);
     const path = url.pathname;
     const method = request.method;
     const query = () => caseQuery.parse({ caseId: url.searchParams.get("caseId"), asOf: url.searchParams.get("asOf") ?? app.today() });
     try {
-      if (path === "/mcp") return await mcp(request);
+      if (path === "/mcp") return await mcp.fetch(request, seconds => server.timeout(request, seconds));
       if (path.startsWith("/api/") && method !== "GET" && method !== "HEAD") {
         const origin = request.headers.get("Origin");
         if (origin && origin !== url.origin) throw new AppError(403, "ORIGIN_REJECTED", "请求来源与工作台不一致。");
@@ -72,29 +78,29 @@ const server = Bun.serve({
       if (method === "GET" && path === "/api/cases") return json({ cases: app.listCases(), asOf: app.today(), nexent: app.nexentStatus() });
       if (method === "GET" && path === "/api/workbench") return json(app.workbench(query()));
       if (method === "GET" && path === "/api/graph") return json(app.knowledge.graph(query()));
-      if (method === "GET" && path === "/api/search") return json(app.knowledge.search({
+      if (method === "GET" && path === "/api/search") return json(await app.knowledge.search({
         ...query(), query: z.string().trim().min(1).max(250).parse(url.searchParams.get("q")), limit: 8,
       }));
       if (method === "GET" && path === "/api/compare") {
         const { caseId, before, after } = z.object({ caseId: id, before: date, after: date }).parse(Object.fromEntries(url.searchParams));
         if (before > after) throw new AppError(400, "DATE_ORDER", "起始知识日期须早于或等于结束日期。");
-        return json(app.difference(caseId, before, after));
+        return json(await app.difference(caseId, before, after));
       }
       if (method === "GET" && path === "/api/results") {
         const caseId = id.parse(url.searchParams.get("caseId"));
         app.caseInfo(caseId);
-        return json({ results: app.storage.results(caseId) });
+        return json({ results: await app.storage.results(caseId) });
       }
       if (method === "POST" && path === "/api/results") {
         requireReviewer(request);
         const { caseId, asOf, expectedBasis, supersedesResultId } = caseQuery.extend({
           expectedBasis: z.string().length(64).optional(), supersedesResultId: id.optional(),
         }).parse(await body(request));
-        return json(app.save({ caseId, asOf }, expectedBasis, supersedesResultId), { status: 201 });
+        return json(await app.save({ caseId, asOf }, expectedBasis, supersedesResultId), { status: 201 });
       }
       const parts = path.split("/").map(decodeURIComponent);
       if (method === "GET" && parts[2] === "results" && parts.length === 4) {
-        const result = app.storage.result(parts[3]);
+        const result = await app.storage.result(parts[3]);
         if (!result) throw new AppError(404, "RESULT_NOT_FOUND", "找不到该底稿。");
         return json(result);
       }
@@ -104,11 +110,14 @@ const server = Bun.serve({
         return new Response(file, { headers: { "Content-Type": "image/png", "Cache-Control": "private, max-age=3600" } });
       }
       if ((method === "GET" || method === "HEAD") && parts[2] === "documents" && parts[4] === "pdf") {
-        const document = app.document(parts[3]);
-        if (!document) throw new AppError(404, "DOCUMENT_NOT_FOUND", "找不到该披露文件。");
-        const local = app.localPdf(document);
-        if (!local || !await Bun.file(local).exists()) return Response.redirect(document.url, 307);
-        return await fileResponse(request, local);
+        const { info, body } = await app.knowledge.readSource(parts[3]);
+        const headers = { "Content-Type": info.mediaType, "Content-Length": String(info.sizeBytes), "Accept-Ranges": "bytes" };
+        if (method === "HEAD") {
+          await body.cancel();
+          return new Response(null, { headers });
+        }
+        if (request.headers.has("Range")) return blobResponse(request, await new Response(body, { headers }).blob());
+        return new Response(body, { headers });
       }
       if (method === "GET" && path === "/api/session") return json({ authenticated: authenticated(request), reviewerId: authenticated(request) ? reviewer : null });
       if (method === "POST" && path === "/api/session") {
@@ -149,12 +158,17 @@ const server = Bun.serve({
         app.caseInfo(caseId);
         return json(app.knowledge.propose({ ...input, caseId }), { status: 201 });
       }
-      if (method === "POST" && path === "/api/knowledge/import") {
+      if (method === "POST" && path === "/api/knowledge/pdf") {
         requireReviewer(request);
-        const input = disclosureImport.parse(await body(request));
-        for (const item of [...input.documents, ...input.evidence, ...input.observations]) app.caseInfo(item.caseId);
-        app.knowledge.importCorpus({ ...input, cases: [] });
-        return json({ documentIds: input.documents.map(document => document.id) }, { status: 201 });
+        if (!request.headers.get("Content-Type")?.startsWith("multipart/form-data")) {
+          throw new AppError(400, "PDF_FORM_REQUIRED", "请选择 PDF 原件并填写披露信息。");
+        }
+        const form = await request.formData();
+        const pdf = form.get("pdf");
+        if (!(pdf instanceof File) || !pdf.size) throw new AppError(400, "PDF_REQUIRED", "请选择 PDF 原件。");
+        if (pdf.size > maxDisclosurePdfBytes) throw new AppError(413, "PDF_TOO_LARGE", "PDF 超过原件大小限制。");
+        const input = pdfRegistration.parse(Object.fromEntries(form));
+        return json(await app.importPdf(await pdf.bytes(), input), { status: 201 });
       }
       if (method === "POST" && path === "/api/agent/run") {
         requireReviewer(request);
@@ -180,7 +194,7 @@ const server = Bun.serve({
       }
       throw new AppError(404, "NOT_FOUND", "找不到该页面或操作。");
     } catch (error) {
-      if (error instanceof AppError) return json({ error: { code: error.code, message: error.message } }, { status: error.status });
+      if (error instanceof AppError || error instanceof PdfParseError) return json({ error: { code: error.code, message: error.message } }, { status: error.status });
       if (error instanceof z.ZodError) return json({ error: { code: "BAD_INPUT", message: error.issues.map(issue => issue.path.join(".") + " " + issue.message).join(" · ") } }, { status: 400 });
       if (error instanceof KnowledgeError) return json({ error: { code: "KNOWLEDGE_REJECTED", message: error.message } }, { status: error.status });
       console.error(error);
@@ -189,3 +203,12 @@ const server = Bun.serve({
   },
 });
 console.log("明证 · 金融证据工作台 " + server.url);
+
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.once(signal, async () => {
+    server.stop(true);
+    await mcp.close();
+    await app.close();
+    process.exit();
+  });
+}

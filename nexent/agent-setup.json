@@ -4,6 +4,7 @@
   "agentName": "finance_disclosure_review",
   "displayName": "明证金融披露审查",
   "publishMode": "normal",
+  "max_steps": 3,
   "promptFile": "agent-prompt.md",
   "model": {
     "capability": "OpenAI-compatible chat with coding and tool use",

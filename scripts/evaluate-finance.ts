@@ -2,7 +2,7 @@ import { writeFile } from "node:fs/promises";
 import { assessMappings, compare, review, type ReviewItem } from "../src/finance";
 import { decimalText, parseMoney } from "../src/finance/decimal";
 import corpusJson from "../data/corpus.json";
-import type { Corpus, Metric, Observation } from "../src/contracts";
+import type { Corpus, Measurement, Metric, Observation } from "../src/contracts";
 
 const corpus = corpusJson as Corpus;
 const publicLabels: Array<{
@@ -60,10 +60,19 @@ function summary(method: "lexical" | "constrained") {
 
 const fixtureCase = "synthetic-2023";
 const date = "2024-08-01";
+const fixtureMeasurements: Record<Metric, Measurement> = {
+  P: "consolidated-profit-before-tax",
+  S_nr: "nonrecurring-grants-before-tax",
+  S_pl: "grants-in-profit-or-loss",
+  C: "internal-development-additions",
+  A: "internal-amortization-in-profit-or-loss",
+  R: "consolidated-revenue",
+  E: "expensed-rd-investment",
+};
 const fixture = (metric: Metric, value: string, extra: Partial<Observation> = {}): Observation => ({
   id: `synthetic-${metric}`, caseId: fixtureCase, metric, value, status: "known", unit: "万元",
   currency: "CNY", scope: "合并", period: "2023", effectiveAt: date, evidenceIds: [`synthetic-${metric}`],
-  reason: "手制金额", ...extra,
+  measurement: fixtureMeasurements[metric], reason: "手制金额", ...extra,
 });
 const p = fixture("P", "100");
 const s = fixture("S_nr", "10");
@@ -102,6 +111,9 @@ const checks = [
   { id: "exclude-transfer", passed: inspect(p, s, c, fixture("A", "5", {
     measurement: "intangible-transfers",
   })).adjustedProfit === undefined },
+  { id: "unknown-measurement-stays-unavailable", passed: inspect(p, s, c, fixture("A", "5", {
+    measurement: undefined,
+  })).items.find(({ metric }) => metric === "A")?.status === "missing" },
   { id: "date-and-explicit-correction", passed: inspect(p, s, c, a, correction).adjustedProfit === "750000" &&
     replay.adjustedProfit === "550000" && compare(full, replay).delta === "-200000" },
   { id: "big-decimal-and-negative-profit", passed: inspect(fixture("P", "-9007199254740992.01", { unit: "元" }), s, c, a)

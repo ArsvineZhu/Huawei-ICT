@@ -73,12 +73,12 @@ function endpoint(path, params = {}) {
 }
 
 async function api(path, { params, body, signal } = {}) {
+  const formBody = body instanceof FormData;
   const response = await fetch(endpoint(path, params), {
     signal,
     ...(body === undefined ? {} : {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      ...(formBody ? { body } : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
     }),
   });
   const payload = await response.json().catch(() => null);
@@ -154,7 +154,8 @@ function renderChrome() {
   const pending = state.data && reviewRecords(state.data).filter(item => (item.status ?? 'pending') === 'pending').length;
   document.querySelector('#navigation').innerHTML = Object.keys(navigation).map(view => navLink(view, state.route.view, view === 'reviews' ? pending : 0)).join('');
   document.querySelector('#sidebar-footer').innerHTML = connection(state.nexent);
-  document.querySelector('#topbar').innerHTML = toolbar(state.route.view, state.data && !state.loading && !state.error);
+  const canImport = !state.loading && !state.error;
+  document.querySelector('#topbar').innerHTML = toolbar(state.route.view, canImport && state.data, canImport);
 }
 
 function updateLinks() {
@@ -464,38 +465,42 @@ async function submitSearch(form) {
 }
 
 function importDrawer() {
-  return drawerFrame('导入披露', `<form id="import-form" class="form-stack">
-    <p class="drawer-meta">上传包含披露文件、原文定位及金额分项的 JSON 数据包。</p>
-    <label class="field"><span>披露数据包</span><input name="bundle" type="file" accept=".json,application/json" required></label>
-    <div class="card-actions"><button type="submit" class="button primary">${icon('import')}导入并刷新</button></div>
+  return drawerFrame('导入年报', `<form id="import-form" class="form-stack" enctype="multipart/form-data">
+    <label class="field"><span>年报 PDF</span><input name="pdf" type="file" accept=".pdf,application/pdf" required></label>
+    <div class="form-grid">
+      <label class="field"><span>公司简称</span><input name="company" maxlength="120" required></label>
+      <label class="field"><span>证券代码</span><input name="ticker" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
+      <label class="field"><span>报告年度</span><input name="period" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></label>
+    </div>
+    <label class="field"><span>披露名称</span><input name="title" maxlength="255" required></label>
+    <label class="field"><span>披露日期</span><input name="publishedAt" type="date" required></label>
+    <label class="field"><span>原件公开链接</span><input name="url" type="url" maxlength="1500" required></label>
+    <div class="card-actions"><button type="submit" class="button primary">${icon('import')}上传并解析</button><span id="import-progress" class="muted" role="status" hidden>正在识别合并利润表…</span></div>
     <p id="import-error" class="alert" role="alert" hidden></p>
   </form>`, '披露资料');
 }
 
 async function importDisclosure(form) {
-  const file = form.elements.bundle.files[0];
-  if (!file) return;
-  const button = form.querySelector('button');
+  if (!form.elements.pdf.files.length) return;
+  const button = form.querySelector('[type="submit"]');
   const errorOutput = form.querySelector('#import-error');
+  const progress = form.querySelector('#import-progress');
   button.disabled = true;
   errorOutput.hidden = true;
+  progress.hidden = false;
   try {
-    let packet;
-    try {
-      packet = JSON.parse(await file.text());
-    } catch {
-      throw new Error('请上传有效的 JSON 数据包。');
-    }
-    await api('/knowledge/import', { body: packet });
-    const dates = (packet.documents ?? []).filter(doc => doc.caseId === state.data.case.id).map(doc => displayDate(doc.publishedAt)).sort();
-    const newDate = dates.at(-1);
-    drawer.close();
-    if (newDate && newDate > displayDate(state.data.asOf)) await setRoute({ asOf: newDate });
-    else await loadWorkbench();
-    notify('披露已导入。');
+    const imported = await api('/knowledge/pdf', { body: new FormData(form) });
+    const catalogue = await api('/cases');
+    state.cases = catalogue.cases;
+    if (drawer.open && form.isConnected) drawer.close();
+    const route = { caseId: imported.caseId, asOf: displayDate(imported.asOf), view: 'overview' };
+    if (state.route.caseId === route.caseId && state.route.asOf === route.asOf && state.route.view === route.view) await loadWorkbench();
+    else await setRoute(route);
+    notify('年报已导入，合并利润总额可查阅。');
   } catch (error) {
     showError(errorOutput, error);
   } finally {
+    progress.hidden = true;
     button.disabled = false;
   }
 }

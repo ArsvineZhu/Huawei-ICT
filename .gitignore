@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 .state/
+/.layers/
 *.sqlite
 *.sqlite-*
 

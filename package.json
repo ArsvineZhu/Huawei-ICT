@@ -4,6 +4,8 @@
   "type": "module",
   "packageManager": "bun@1.4.4",
   "scripts": {
+    "layers:prepare": "bash scripts/bootstrap-layers.sh",
+    "nexus:start": "cargo +1.100.0 run --locked --manifest-path .layers/Nous/crates/nexus-service/Cargo.toml",
     "start": "bun src/server/index.ts",
     "dev": "bun --watch src/server/index.ts",
     "check": "tsc --noEmit",
@@ -12,11 +14,26 @@
     "agent:collect": "python3 scripts/collect-agent-export.py"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@nous/knowledge": "file:.layers/packages/nous-knowledge-0.1.0.tgz",
+    "@themelios/application": "file:.layers/packages/themelios-application-0.1.0.tgz",
+    "@themelios/core": "file:.layers/packages/themelios-core-0.1.0.tgz",
+    "@themelios/runtime": "file:.layers/packages/themelios-runtime-0.1.0.tgz",
+    "@themelios/storage": "file:.layers/packages/themelios-storage-0.1.0.tgz",
+    "@themelios/transports": "file:.layers/packages/themelios-transports-0.1.0.tgz",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "@modelcontextprotocol/client": "2.4.0"
+  },
+  "overrides": {
+    "@themelios/application": "file:.layers/packages/themelios-application-0.1.0.tgz",
+    "@themelios/content": "file:.layers/packages/themelios-content-0.1.0.tgz",
+    "@themelios/core": "file:.layers/packages/themelios-core-0.1.0.tgz",
+    "@themelios/models": "file:.layers/packages/themelios-models-0.1.0.tgz",
+    "@themelios/runtime": "file:.layers/packages/themelios-runtime-0.1.0.tgz",
+    "@themelios/storage": "file:.layers/packages/themelios-storage-0.1.0.tgz",
+    "@themelios/transports": "file:.layers/packages/themelios-transports-0.1.0.tgz"
   }
 }

@@ -1,62 +1,59 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { appError, jsonSchema, type Json } from "@themelios/core";
+import { defineOperation, standardPermission } from "@themelios/runtime/operations";
+import { createSecrets } from "@themelios/runtime/secrets";
+import { createHttpHandler, type TransportPolicy } from "@themelios/transports";
 import { z } from "zod";
-import type { Application } from "./application";
-import type { AgentTask } from "./storage";
 import { metricLabels } from "../finance/indicators";
-import { AppError, sameSecret } from "./storage";
-import { date, id, observationInput, proposalInput } from "./schema";
+import { root, type Application } from "./application";
+import { AppError, type AgentTask } from "./storage";
+import { candidateObservationInput, date, id, proposalInput } from "./schema";
 
 const responseLimit = 16 * 1024;
+const context = z.object({ runContextId: z.uuid().describe("工作台会话元数据中的运行句柄") });
+const output = z.object({ traceId: z.string().optional(), data: jsonSchema });
+const operation = defineOperation<Application>();
 
 export function createMcpHandler(app: Application) {
-  return async (request: Request) => {
-    const token = Bun.env.MCP_TOKEN;
-    if (token && !sameSecret(request.headers.get("authorization") ?? "", "Bearer " + token)) {
-      return new Response("MCP authentication required", { status: 401, headers: { "WWW-Authenticate": "Bearer" } });
-    }
-    const server = new McpServer({ name: "mingzheng-finance", version: "1.0.0" });
-    const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
-    const context = z.object({ runContextId: z.uuid().describe("工作台北向会话 metadata 提供的当前运行句柄") });
-
-    function tool<S extends z.ZodRawShape>(name: string, description: string, shape: S,
-      execute: (args: z.output<z.ZodObject<S>>, task: AgentTask) => unknown | Promise<unknown>) {
-      const schema = { ...context.shape, ...shape } as z.ZodRawShape;
-      server.registerTool(name, { description, inputSchema: schema }, async (raw) => {
+  function scoped<S extends z.ZodRawShape>(name: string, description: string, shape: S,
+    execute: (args: z.output<z.ZodObject<S>>, task: AgentTask) => unknown | Promise<unknown>,
+    permission: string = standardPermission.read) {
+    return operation({
+      id: name, description, permission, input: z.object({ ...context.shape, ...shape }), output,
+      async execute(_app, raw) {
         try {
           const { runContextId } = context.parse(raw);
           const task = app.nexent.taskContext(runContextId);
-          const result = { traceId: task.turnId, data: await execute(z.object(shape).parse(raw), task) };
-          const body = JSON.stringify(result);
-          if (Buffer.byteLength(body) > responseLimit) throw new AppError(413, "TOOL_RESULT_LIMIT", "请缩小查询范围或分次读取证据。");
+          const data = await execute(z.object(shape).parse(raw), task);
+          const encoded = JSON.stringify({ traceId: task.turnId, data });
+          if (Buffer.byteLength(encoded) > responseLimit) throw new AppError(413, "TOOL_RESULT_LIMIT", "请缩小查询范围或分次读取证据。");
+          const payload = output.parse(JSON.parse(encoded));
           const latest = app.storage.task(task.id);
           if (latest?.turnId === task.turnId && latest?.state === "running") {
-            app.storage.writeTask({ ...latest, events: [...latest.events, { type: "mcp_call", tool: name }].slice(-100) });
+            app.storage.writeTask({ ...latest, events: [...latest.events, { type: "mcp_call", tool: name.replace(".", "_") }].slice(-100) });
           }
-          return { content: [{ type: "text", text: body }], structuredContent: result as Record<string, unknown> };
+          return payload;
         } catch (error) {
-          const payload = { error: { code: error instanceof AppError ? error.code : "TOOL_REJECTED",
-            message: error instanceof Error ? error.message : "操作未完成。" } };
-          return { content: [{ type: "text", text: JSON.stringify(payload) }], structuredContent: payload, isError: true };
+          if (error instanceof AppError) throw appError("ict." + error.code.toLowerCase(), { details: { message: error.message, status: error.status } });
+          throw error;
         }
-      });
-    }
+      },
+    });
+  }
 
-    function proposal(task: AgentTask, proposalId: string) {
-      const item = app.knowledge.proposals({ caseId: task.caseId }).find(p => p.id === proposalId);
-      if (!item) throw new AppError(404, "PROPOSAL_NOT_FOUND", "当前案例中找不到该复核提案。");
-      return item;
-    }
+  function proposal(task: AgentTask, proposalId: string) {
+    const item = app.knowledge.proposals({ caseId: task.caseId }).find(p => p.id === proposalId);
+    if (!item) throw new AppError(404, "PROPOSAL_NOT_FOUND", "当前案例中找不到该复核提案。");
+    return item;
+  }
 
-    tool("evidence_search", "在案例、知识日期内检索披露证据。返回来源、物理页和证据 ID。", {
+  const operations = [
+    scoped("evidence.search", "在案例、知识日期内检索披露证据。返回来源、物理页和实际检索路径。", {
       query: z.string().trim().min(1).max(250), limit: z.number().int().min(1).max(8).default(4),
-    }, ({ query, limit }, task) => app.knowledge.search({ query, limit, caseId: task.caseId, asOf: task.asOf }));
-
-    tool("evidence_get", "按证据 ID 读取原文、来源版本、物理页、定位区域。", { evidenceId: id },
-      ({ evidenceId }, task) => app.getEvidence(evidenceId, task));
-
-    tool("fact_submit", "提交待审候选观测。已知金额必须保留原文并指定数值证据。人审后才进入计算。", {
-      observation: observationInput.omit({ caseId: true }),
+    }, ({ query, limit }, task) => app.knowledge.search({ query, limit, caseId: task.caseId, asOf: task.asOf })),
+    scoped("evidence.get", "按证据 ID 读取原文、来源版本、物理页和定位区域。", { evidenceId: id },
+      ({ evidenceId }, task) => app.getEvidence(evidenceId, task)),
+    scoped("fact.submit", "登记带明确计量口径和原文的候选观测，供人工审阅。", {
+      observation: candidateObservationInput,
       valueEvidenceId: id.optional(),
     }, ({ observation, valueEvidenceId }, task) => {
       const scope = app.caseInfo(task.caseId);
@@ -67,64 +64,65 @@ export function createMcpHandler(app: Application) {
       const candidate = app.knowledge.submitCandidate({ observation: { ...observation, caseId: task.caseId },
         valueEvidenceId, submittedBy: app.nexent.agentName });
       return { candidateId: candidate.id, observationId: observation.id, status: candidate.status };
-    });
-
-    tool("finance_review", "计算本期情景预览，返回 P、S_nr、C、A 的口径、证据、缺项和计算基线。", {},
-      (_, task) => {
-        const { items, conflicts, ...result } = app.compute({ caseId: task.caseId, asOf: task.asOf });
-        const summary = ({ metric, status, value, unit, evidenceIds, reason }: typeof items[number]) =>
-          ({ metric, label: metricLabels[metric], status, value, unit, evidenceIds, reason });
-        return { ...result, items: items.map(summary), conflicts: conflicts.map(summary) };
-      });
-
-    tool("finance_recompute", "用当前预览基线保存情景底稿，或为已保存底稿登记后继快照。", {
-      expectedBasis: z.string().length(64),
-      supersedesResultId: id.optional(),
-    }, ({ expectedBasis, supersedesResultId }, task) => app.save({ caseId: task.caseId, asOf: task.asOf }, expectedBasis, supersedesResultId));
-
-    tool("revision_preview", "比较当前知识日期和更早日期。返回新增披露、变更指标及其影响。", {
-      before: date,
-    }, ({ before }, task) => {
-      if (before >= task.asOf) throw new AppError(400, "DATE_ORDER", "请选择早于当前知识日期的对比日期。");
-      const { before: earlier, after: later, changes, impact, ...summary } = app.difference(task.caseId, before, task.asOf);
-      const result = ({ asOf, knownSubtotal, adjustedProfit, missing }: typeof earlier) =>
-        ({ asOf, knownSubtotal, adjustedProfit, missing });
-      const item = ({ status, value, unit, evidenceIds, reason }: typeof earlier.items[number]) =>
-        ({ status, value, unit, evidenceIds, reason });
-      return {
-        ...summary, before: result(earlier), after: result(later),
-        changes: changes.map(change => ({ metric: change.metric, before: item(change.before), after: item(change.after) })),
-        impact: { documents: impact.documents, resultIds: impact.resultIds },
-      };
-    });
-
-    tool("ontology_propose", "提出术语到本体概念的关系，附同案支持证据和排除证据。正式采用需人工复核。", proposalInput.shape,
-      (input, task) => {
-        for (const evidenceId of [...input.evidenceIds, ...(input.counterEvidenceIds ?? [])]) app.getEvidence(evidenceId, task);
-        return app.knowledge.propose({ ...input, caseId: task.caseId });
-      });
-
-    tool("ontology_assess", "检查本体提案的支持证据、反例与受影响的数据。", { proposalId: id },
-      ({ proposalId }, task) => { proposal(task, proposalId); return app.knowledge.assess(proposalId); });
-
-    tool("knowledge_impact", "按披露或提案查找相关指标、证据及已存底稿。", {
+    }, standardPermission.write),
+    scoped("finance.review", "计算税前利润情景，并返回各指标口径、采用状态及证据。", {}, (_, task) => {
+      const { items, conflicts, ...result } = app.compute(task);
+      const summary = ({ metric, status, value, unit, evidenceIds, reason }: typeof items[number]) =>
+        ({ metric, label: metricLabels[metric], status, value, unit, evidenceIds, reason });
+      return { ...result, items: items.map(summary), conflicts: conflicts.map(summary) };
+    }),
+    scoped("finance.recompute", "使用当前预览基线采用新底稿，或登记已保存底稿的后继。", {
+      expectedBasis: z.string().length(64), supersedesResultId: id.optional(),
+    }, ({ expectedBasis, supersedesResultId }, task) => app.save(task, expectedBasis, supersedesResultId), standardPermission.write),
+    scoped("revision.preview", "比较当前知识日期和更早日期，返回新增披露及变化指标。", { before: date },
+      async ({ before }, task) => {
+        if (before >= task.asOf) throw new AppError(400, "DATE_ORDER", "请选择早于当前知识日期的对比日期。");
+        const { before: earlier, after: later, changes, impact, ...summary } = await app.difference(task.caseId, before, task.asOf);
+        const result = ({ asOf, knownSubtotal, adjustedProfit, missing }: typeof earlier) =>
+          ({ asOf, knownSubtotal, adjustedProfit, missing });
+        const item = ({ status, value, unit, evidenceIds, reason }: typeof earlier.items[number]) =>
+          ({ status, value, unit, evidenceIds, reason });
+        return {
+          ...summary, before: result(earlier), after: result(later),
+          changes: changes.map(change => ({ metric: change.metric, before: item(change.before), after: item(change.after) })),
+          impact: { documents: impact.documents, resultIds: impact.resultIds },
+        };
+      }),
+    scoped("ontology.propose", "提交术语映射提案，补证时沿用原提案 ID。", proposalInput.shape, (input, task) => {
+      for (const evidenceId of [...input.evidenceIds, ...(input.counterEvidenceIds ?? [])]) app.getEvidence(evidenceId, task);
+      return app.knowledge.propose({ ...input, caseId: task.caseId });
+    }, standardPermission.write),
+    scoped("ontology.assess", "检查提案的支持证据、反例和受影响数据。", { proposalId: id },
+      ({ proposalId }, task) => { proposal(task, proposalId); return app.knowledge.assess(proposalId); }, standardPermission.write),
+    scoped("knowledge.impact", "按披露或提案定位相关指标、证据和底稿。", {
       sourceId: id.optional(), proposalId: id.optional(),
-    }, ({ sourceId, proposalId }, task) => app.impact({ caseId: task.caseId, asOf: task.asOf, sourceId, proposalId }));
-
-    tool("review_request", "把同案待复核提案与会话关联。返回后请结束本轮，等待人工决定。", {
-      proposalId: id,
-    }, ({ proposalId }, task) => {
+    }, ({ sourceId, proposalId }, task) => app.impact({ ...task, sourceId, proposalId })),
+    scoped("review.request", "把同案待复核提案与会话关联。", { proposalId: id }, ({ proposalId }, task) => {
       const item = proposal(task, proposalId);
       if (item.status === "accepted" || item.status === "rejected") throw new AppError(409, "REVIEW_FINAL", "该提案已有正式决定。");
       app.storage.writeTask({ ...task, reviewId: item.id });
       return { reviewId: item.id, state: item.status ?? "pending" };
-    });
-
-    await server.connect(transport);
-    try {
-      return await transport.handleRequest(request);
-    } finally {
-      await server.close();
-    }
-  };
+    }, standardPermission.write),
+  ];
+  const permissions = [standardPermission.read, standardPermission.write];
+  const tokenConfigured = Boolean(Bun.env.MCP_TOKEN);
+  const authTokens: TransportPolicy["authTokens"] = tokenConfigured
+    ? { nexent: { secret: "env:MCP_TOKEN", permissions } }
+    : {};
+  const hosts = ["127.0.0.1", "localhost", "::1", "host.docker.internal", "mingzheng",
+    ...(Bun.env.MCP_ALLOWED_HOSTS?.split(",").map(host => host.trim()).filter(Boolean) ?? [])];
+  return createHttpHandler(app, {
+    operations,
+    allowOperations: operations.map(item => item.id),
+    enableMcp: true,
+    name: "mingzheng-finance",
+    policy: () => ({
+      authTokens,
+      allowedHosts: hosts,
+      allowedOrigins: [],
+      maxJsonBytes: 256 * 1024,
+    }),
+    secrets: createSecrets({ baseDir: root }),
+    ...(tokenConfigured ? {} : { authenticate: async () => ({ id: "local-mcp", permissions }) }),
+  });
 }

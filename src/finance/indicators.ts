@@ -21,13 +21,13 @@ const measurements: Record<Metric, Measurement> = {
   E: "expensed-rd-investment",
 };
 
-export function matchesMeasurement(row: Observation): boolean {
+export function matchesMeasurement(row: Pick<Observation, "metric" | "measurement">): boolean {
   return row.measurement === measurements[row.metric];
 }
 
 export function knownCandidate(row: Observation) {
   if (row.status !== "known" || !row.value || !row.unit || row.currency !== "CNY" ||
-    !row.evidenceIds.length || (row.measurement && !matchesMeasurement(row))) return undefined;
+    !row.evidenceIds.length || !matchesMeasurement(row)) return undefined;
   try {
     const yuan = decimalText(parseMoney(row.value, row.unit));
     const precision = reportingScale(row.value, row.unit);

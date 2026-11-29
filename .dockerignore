@@ -3,3 +3,16 @@
 .state
 node_modules
 submission
+.layers/*
+!.layers/packages
+.layers/packages/*
+!.layers/packages/*.tgz
+!.layers/Nous
+.layers/Nous/*
+!.layers/Nous/crates
+.layers/Nous/crates/*
+!.layers/Nous/crates/nexus-service
+.layers/Nous/crates/nexus-service/*
+!.layers/Nous/crates/nexus-service/Cargo.toml
+!.layers/Nous/crates/nexus-service/Cargo.lock
+!.layers/Nous/crates/nexus-service/src

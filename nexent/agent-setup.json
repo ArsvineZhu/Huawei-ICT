@@ -1,0 +1,52 @@
+{
+  "platform": "ModelEngine Nexent v2.8.5",
+  "platformCommit": "628b53d66c875094eb6fa1ed3b2dff6590bad9e5",
+  "agentName": "finance_disclosure_review",
+  "displayName": "明证金融披露审查",
+  "publishMode": "normal",
+  "promptFile": "agent-prompt.md",
+  "model": {
+    "capability": "OpenAI-compatible chat with coding and tool use",
+    "referenceProvider": "Ollama",
+    "modelId": "qwen3:4b-instruct-2507-q4_K_M",
+    "platformEmbeddingModelId": "qwen3-embedding:0.6b",
+    "contextTokens": 16384,
+    "requestTimeoutSeconds": 180
+  },
+  "externalKnowledgeBase": {
+    "store": "SQLite + FTS5",
+    "corpus": "../data/corpus.json",
+    "sourceDirectory": "../data/pdfs",
+    "queryTools": ["evidence_search", "evidence_get"]
+  },
+  "mcp": {
+    "name": "Mingzheng",
+    "serverName": "mingzheng-finance",
+    "transport": "streamable-http",
+    "url": "http://mingzheng:4173/mcp",
+    "authentication": "Bearer token",
+    "tokenEnvironmentVariable": "MCP_TOKEN",
+    "tools": [
+      "evidence_search",
+      "evidence_get",
+      "fact_submit",
+      "finance_review",
+      "finance_recompute",
+      "revision_preview",
+      "ontology_propose",
+      "ontology_assess",
+      "knowledge_impact",
+      "review_request"
+    ]
+  },
+  "skills": [
+    "finance-review",
+    "ontology-construction",
+    "disclosure-recheck"
+  ],
+  "northbound": {
+    "path": "/nb/v1/chat/run",
+    "mode": "complete",
+    "runtimeMetadata": ["runContextId", "caseId", "asOf", "taskId"]
+  }
+}

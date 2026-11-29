@@ -1,0 +1,6 @@
+* text=auto eol=lf
+
+*.pdf binary !eol
+*.png binary !eol
+*.docx binary !eol
+*.zip binary !eol

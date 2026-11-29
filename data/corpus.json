@@ -1,0 +1,1026 @@
+{
+  "cases": [
+    {
+      "id": "yonyou-2023",
+      "company": "用友网络",
+      "ticker": "600588",
+      "period": "2023",
+      "scope": "合并",
+      "description": "核对 2023 年度税前情景，以及监管工作函披露的内部研发无形资产摊销范围。"
+    },
+    {
+      "id": "king-friend-2023",
+      "company": "健友股份",
+      "ticker": "603707",
+      "period": "2023",
+      "scope": "合并",
+      "description": "追溯两处研发资本化披露的差额，拆分内部开发支出和可退合作研发款。"
+    },
+    {
+      "id": "asic-2019",
+      "company": "亚成微",
+      "ticker": "430552",
+      "period": "2019",
+      "scope": "合并",
+      "description": "追溯 2019 年研发支出费用化。底稿可回查更正后的 2019 年报及 2020 年报补充披露。"
+    }
+  ],
+  "documents": [
+    {
+      "id": "yonyou-annual-2023",
+      "caseId": "yonyou-2023",
+      "title": "用友网络 2023 年年度报告",
+      "kind": "annual-report",
+      "publishedAt": "2024-03-30",
+      "url": "https://static.cninfo.com.cn/finalpage/2024-03-30/1219465845.PDF",
+      "localPath": "data/pdfs/yonyou.pdf",
+      "sha256": "0a78f501c4d3ab8ee6c78ca4c0adc936613f3df5eb3326696a0c2feeb10d5749",
+      "period": "2023"
+    },
+    {
+      "id": "yonyou-inquiry-2023",
+      "caseId": "yonyou-2023",
+      "title": "安永华明关于用友网络监管工作函的专项说明",
+      "kind": "inquiry-response",
+      "publishedAt": "2024-07-11",
+      "url": "https://static.cninfo.com.cn/finalpage/2024-07-11/1220604495.PDF",
+      "localPath": "data/pdfs/yonyou-inquiry.pdf",
+      "sha256": "8356aadcdf4c712d788d8fd3f93dde339554d9ddce8bd53e959001e7461ff2ed",
+      "period": "2023",
+      "supplements": "yonyou-annual-2023"
+    },
+    {
+      "id": "king-friend-annual-2023",
+      "caseId": "king-friend-2023",
+      "title": "健友股份 2023 年年度报告",
+      "kind": "annual-report",
+      "publishedAt": "2024-04-27",
+      "url": "https://dataclouds.cninfo.com.cn/shgonggao/2024/2024-04-27/8d807f6503d711ef85d8fa163e26e5de.pdf",
+      "localPath": "data/pdfs/king-friend.pdf",
+      "sha256": "45a5bd3c0f3e6ac105b8e667fd1c800d70892f3e0475765a0d001bdfac560040",
+      "period": "2023"
+    },
+    {
+      "id": "king-friend-inquiry-2023",
+      "caseId": "king-friend-2023",
+      "title": "公证天业关于健友股份监管工作函的回复",
+      "kind": "inquiry-response",
+      "publishedAt": "2024-06-22",
+      "url": "https://static.cninfo.com.cn/finalpage/2024-06-22/1220427974.PDF",
+      "localPath": "data/pdfs/king-friend-inquiry.pdf",
+      "sha256": "5352226136aba738492b535d4126cf6a6aea1915de074a88748b49c1ec68cfa4",
+      "period": "2023",
+      "supplements": "king-friend-annual-2023"
+    },
+    {
+      "id": "asic-annual-2019-restated",
+      "caseId": "asic-2019",
+      "title": "亚成微 2019 年年度报告（更正后）",
+      "kind": "correction",
+      "publishedAt": "2021-04-28",
+      "url": "https://qccdata.qichacha.com/ReportData/PDF/a769cac1a15e441e3e11167140c18bdc.pdf",
+      "localPath": "data/pdfs/asic-2019-restated.pdf",
+      "sha256": "09919647930d57948bb26e88d641088773d3cf2466c33c333075380ac06c27cb",
+      "period": "2019"
+    },
+    {
+      "id": "asic-annual-2020-correction",
+      "caseId": "asic-2019",
+      "title": "亚成微 2020 年年度报告（更正后）",
+      "kind": "correction",
+      "publishedAt": "2021-09-06",
+      "url": "https://static.cninfo.com.cn/finalpage/2021-09-06/1210978490.PDF",
+      "localPath": "data/pdfs/asic.pdf",
+      "sha256": "7a9d07915cddab9ace7523360d215b401598993d05cd39324a843ce690a7d148",
+      "period": "2020",
+      "supplements": "asic-annual-2019-restated"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "y-p-headers",
+      "caseId": "yonyou-2023",
+      "documentId": "yonyou-annual-2023",
+      "page": 100,
+      "printedPage": "100",
+      "section": "合并利润表表头",
+      "quote": "合并利润表　2023 年 1—12 月　单位:元 币种:人民币",
+      "region": null
+    },
+    {
+      "id": "y-p",
+      "caseId": "yonyou-2023",
+      "documentId": "yonyou-annual-2023",
+      "page": 101,
+      "printedPage": "101",
+      "section": "合并利润表 · 2023 年度",
+      "quote": "四、利润总额（亏损总额以“－”号填列）　-910,002,991",
+      "region": null
+    },
+    {
+      "id": "y-revenue",
+      "caseId": "yonyou-2023",
+      "documentId": "yonyou-annual-2023",
+      "page": 100,
+      "printedPage": "100",
+      "section": "合并利润表 · 2023 年度",
+      "quote": "其中：营业收入　9,796,071,603",
+      "region": null
+    },
+    {
+      "id": "y-nr",
+      "caseId": "yonyou-2023",
+      "documentId": "yonyou-annual-2023",
+      "page": 9,
+      "printedPage": "9",
+      "section": "非经常性损益项目和金额 · 2023 年",
+      "quote": "计入当期损益的政府补助……除外　133,671,722",
+      "region": null
+    },
+    {
+      "id": "y-grants",
+      "caseId": "yonyou-2023",
+      "documentId": "yonyou-annual-2023",
+      "page": 242,
+      "printedPage": "242",
+      "section": "计入当期损益的政府补助 · 本期发生额",
+      "quote": "合计　393,109,808　297,854,573",
+      "region": null
+    },
+    {
+      "id": "y-e",
+      "caseId": "yonyou-2023",
+      "documentId": "yonyou-annual-2023",
+      "page": 27,
+      "printedPage": "27",
+      "section": "研发投入情况表 · 单位元",
+      "quote": "本期费用化研发投入　1,604,621,157",
+      "region": null
+    },
+    {
+      "id": "y-c",
+      "caseId": "yonyou-2023",
+      "documentId": "yonyou-annual-2023",
+      "page": 27,
+      "printedPage": "27",
+      "section": "研发投入情况表 · 单位元",
+      "quote": "本期资本化研发投入　1,610,305,306",
+      "region": null
+    },
+    {
+      "id": "y-c-detail",
+      "caseId": "yonyou-2023",
+      "documentId": "yonyou-annual-2023",
+      "page": 219,
+      "printedPage": "219",
+      "section": "开发支出 · 本期增加金额 · 内部开发支出",
+      "quote": "合计　85,342,871　1,610,305,306　1,695,648,177",
+      "region": null
+    },
+    {
+      "id": "y-a-mixed",
+      "caseId": "yonyou-2023",
+      "documentId": "yonyou-annual-2023",
+      "page": 214,
+      "printedPage": "214",
+      "section": "研发费用附注 · 本期发生额",
+      "quote": "无形资产摊销　709,684,562　432,432,195",
+      "region": null
+    },
+    {
+      "id": "y-a-transfer",
+      "caseId": "yonyou-2023",
+      "documentId": "yonyou-annual-2023",
+      "page": 219,
+      "printedPage": "219",
+      "section": "开发支出 · 本期减少金额 · 确认为无形资产",
+      "quote": "合计　85,342,871　1,610,305,306　1,695,648,177",
+      "region": null
+    },
+    {
+      "id": "y-a-q",
+      "caseId": "yonyou-2023",
+      "documentId": "yonyou-inquiry-2023",
+      "page": 14,
+      "printedPage": "14",
+      "section": "问题三、（一）4 · 内部研发无形资产",
+      "quote": "账面价值超 1 亿元项目……累计摊销金额……合计　92,656",
+      "region": [
+        0.09,
+        0.398,
+        0.86,
+        0.654
+      ]
+    },
+    {
+      "id": "y-a-q-bip",
+      "caseId": "yonyou-2023",
+      "documentId": "yonyou-inquiry-2023",
+      "page": 14,
+      "printedPage": "14",
+      "section": "问题三、（一）4 · BIP2023 年版本",
+      "quote": "BIP2023 年版本　156,442　2,607　153,835",
+      "region": [
+        0.09,
+        0.594,
+        0.86,
+        0.633
+      ]
+    },
+    {
+      "id": "k-p-headers",
+      "caseId": "king-friend-2023",
+      "documentId": "king-friend-annual-2023",
+      "page": 124,
+      "printedPage": "124",
+      "section": "合并利润表表头",
+      "quote": "合并利润表　2023 年 1—12 月　单位:元 币种:人民币",
+      "region": null
+    },
+    {
+      "id": "k-p",
+      "caseId": "king-friend-2023",
+      "documentId": "king-friend-annual-2023",
+      "page": 125,
+      "printedPage": "125",
+      "section": "合并利润表 · 2023 年度",
+      "quote": "四、利润总额（亏损总额以“－”号填列）　-294,758,508.96",
+      "region": null
+    },
+    {
+      "id": "k-revenue",
+      "caseId": "king-friend-2023",
+      "documentId": "king-friend-annual-2023",
+      "page": 125,
+      "printedPage": "125",
+      "section": "合并利润表 · 2023 年度",
+      "quote": "其中：营业收入　3,931,387,279.72",
+      "region": null
+    },
+    {
+      "id": "k-nr",
+      "caseId": "king-friend-2023",
+      "documentId": "king-friend-annual-2023",
+      "page": 9,
+      "printedPage": "9",
+      "section": "非经常性损益项目和金额 · 2023 年",
+      "quote": "计入当期损益的政府补助……除外　54,909,397.90",
+      "region": null
+    },
+    {
+      "id": "k-grants",
+      "caseId": "king-friend-2023",
+      "documentId": "king-friend-annual-2023",
+      "page": 261,
+      "printedPage": "261",
+      "section": "计入当期损益的政府补助 · 本期发生额",
+      "quote": "合计　54,620,139.43　11,074,733.66",
+      "region": null
+    },
+    {
+      "id": "k-grants-breakdown",
+      "caseId": "king-friend-2023",
+      "documentId": "king-friend-annual-2023",
+      "page": 241,
+      "printedPage": "241",
+      "section": "其他收益 · 本期发生额",
+      "quote": "与资产相关的政府补助　8,352,818.60　与收益相关的政府补助　46,267,320.83",
+      "region": null
+    },
+    {
+      "id": "k-rd-summary",
+      "caseId": "king-friend-2023",
+      "documentId": "king-friend-annual-2023",
+      "page": 31,
+      "printedPage": "31",
+      "section": "研发投入情况表 · 单位元",
+      "quote": "本期资本化研发投入　218,347,192.61",
+      "region": null
+    },
+    {
+      "id": "k-e",
+      "caseId": "king-friend-2023",
+      "documentId": "king-friend-annual-2023",
+      "page": 31,
+      "printedPage": "31",
+      "section": "研发投入情况表 · 单位元",
+      "quote": "本期费用化研发投入　372,293,974.76",
+      "region": null
+    },
+    {
+      "id": "k-c",
+      "caseId": "king-friend-2023",
+      "documentId": "king-friend-annual-2023",
+      "page": 253,
+      "printedPage": "253",
+      "section": "开发支出 · 本期增加金额 · 内部开发支出",
+      "quote": "内部开发支出　218,347,192.61",
+      "region": [
+        0.28,
+        0.725,
+        0.425,
+        0.886
+      ]
+    },
+    {
+      "id": "k-c-total",
+      "caseId": "king-friend-2023",
+      "documentId": "king-friend-annual-2023",
+      "page": 254,
+      "printedPage": "254",
+      "section": "开发支出合计 · 汇率脚注",
+      "quote": "218,347,192.61　686,401.83……[注]本期其他增加金额系外币汇率变动。",
+      "region": null
+    },
+    {
+      "id": "k-c-broad",
+      "caseId": "king-friend-2023",
+      "documentId": "king-friend-annual-2023",
+      "page": 253,
+      "printedPage": "253",
+      "section": "研发支出 · 按费用性质列示 · 本期发生额",
+      "quote": "资本化研发支出　264,384,742.61",
+      "region": [
+        0.106,
+        0.574,
+        0.65,
+        0.605
+      ]
+    },
+    {
+      "id": "k-cooperation",
+      "caseId": "king-friend-2023",
+      "documentId": "king-friend-annual-2023",
+      "page": 253,
+      "printedPage": "253",
+      "section": "研发支出 · 按费用性质列示 · 合作研发费",
+      "quote": "合作研发费　46,037,550.00",
+      "region": [
+        0.106,
+        0.432,
+        0.65,
+        0.455
+      ]
+    },
+    {
+      "id": "k-c-reply",
+      "caseId": "king-friend-2023",
+      "documentId": "king-friend-inquiry-2023",
+      "page": 22,
+      "printedPage": "22",
+      "section": "第六问（一）· 两项研发披露的口径差异",
+      "quote": "差异内容为计入其他应收款核算，公司享有退款权的合作研发款",
+      "region": null
+    },
+    {
+      "id": "k-c-reply-amount",
+      "caseId": "king-friend-2023",
+      "documentId": "king-friend-inquiry-2023",
+      "page": 22,
+      "printedPage": "22",
+      "section": "第六问（一）· 两笔合作研发款",
+      "quote": "合计折合人民币 4,603 万元。",
+      "region": null
+    },
+    {
+      "id": "k-a-mixed",
+      "caseId": "king-friend-2023",
+      "documentId": "king-friend-annual-2023",
+      "page": 214,
+      "printedPage": "214",
+      "section": "无形资产 · 累计摊销 · 本期计提",
+      "quote": "（1）计提　677,417.64　3,664,114.86　23,479,375.14　27,820,907.64",
+      "region": null
+    },
+    {
+      "id": "k-a-transfer",
+      "caseId": "king-friend-2023",
+      "documentId": "king-friend-annual-2023",
+      "page": 253,
+      "printedPage": "253",
+      "section": "开发支出 · 本期减少金额 · 转入当期损益栏为空",
+      "quote": "确认为无形资产　19,223,533.32",
+      "region": [
+        0.532,
+        0.725,
+        0.703,
+        0.886
+      ]
+    },
+    {
+      "id": "asic-2019-p-headers",
+      "caseId": "asic-2019",
+      "documentId": "asic-annual-2019-restated",
+      "page": 52,
+      "printedPage": "52",
+      "section": "合并利润表表头",
+      "quote": "（三）合并利润表　单位：元",
+      "region": null
+    },
+    {
+      "id": "asic-2019-p",
+      "caseId": "asic-2019",
+      "documentId": "asic-annual-2019-restated",
+      "page": 54,
+      "printedPage": "54",
+      "section": "合并利润表 · 本期金额",
+      "quote": "四、利润总额（亏损总额以“－”号填列）　8,008,092.04",
+      "region": null
+    },
+    {
+      "id": "asic-2019-snr",
+      "caseId": "asic-2019",
+      "documentId": "asic-annual-2019-restated",
+      "page": 125,
+      "printedPage": "125",
+      "section": "非经常性损益明细表 · 本期金额",
+      "quote": "计入当期损益的政府补助……除外　2,513,736.00",
+      "region": null
+    },
+    {
+      "id": "asic-2019-rd",
+      "caseId": "asic-2019",
+      "documentId": "asic-annual-2020-correction",
+      "page": 22,
+      "printedPage": "22",
+      "section": "前期会计差错更正原因 · 研发支出费用化",
+      "quote": "公司对历史上已做资本化处理的研发支出全部进行了费用化还原",
+      "region": null
+    },
+    {
+      "id": "asic-2019-adjustment-rd",
+      "caseId": "asic-2019",
+      "documentId": "asic-annual-2020-correction",
+      "page": 24,
+      "printedPage": "24",
+      "section": "前期会计差错更正对财务状况的影响 · 合并财务报表",
+      "quote": "开发支出　22,396,931.46　-22,396,931.46",
+      "region": null
+    },
+    {
+      "id": "asic-2019-adjustment-profit",
+      "caseId": "asic-2019",
+      "documentId": "asic-annual-2020-correction",
+      "page": 25,
+      "printedPage": "25",
+      "section": "前期会计差错更正对经营成果的影响 · 合并财务报表",
+      "quote": "净利润　10,106,404.36　-2,291,965.26　7,814,439.10",
+      "region": null
+    },
+    {
+      "id": "asic-2019-restated-p",
+      "caseId": "asic-2019",
+      "documentId": "asic-annual-2020-correction",
+      "page": 73,
+      "printedPage": "73",
+      "section": "2020 年合并利润表 · 上期金额",
+      "quote": "四、利润总额（亏损总额以“－”号填列）　14,492,623.65　8,008,092.04",
+      "region": null
+    }
+  ],
+  "observations": [
+    {
+      "id": "y-P",
+      "caseId": "yonyou-2023",
+      "metric": "P",
+      "status": "known",
+      "period": "2023",
+      "scope": "合并",
+      "currency": "CNY",
+      "effectiveAt": "2024-03-30",
+      "evidenceIds": [
+        "y-p",
+        "y-p-headers"
+      ],
+      "reason": "取合并利润表 2023 年度利润总额。",
+      "measurement": "consolidated-profit-before-tax",
+      "value": "-910002991",
+      "unit": "元",
+      "sourceText": "-910,002,991",
+      "rounding": "unspecified"
+    },
+    {
+      "id": "y-Snr",
+      "caseId": "yonyou-2023",
+      "metric": "S_nr",
+      "status": "known",
+      "period": "2023",
+      "scope": "合并",
+      "currency": "CNY",
+      "effectiveAt": "2024-03-30",
+      "evidenceIds": [
+        "y-nr"
+      ],
+      "reason": "取当期非经常性损益表的政府补助分项，所得税影响在表后单列。",
+      "measurement": "nonrecurring-grants-before-tax",
+      "value": "133671722",
+      "unit": "元",
+      "sourceText": "133,671,722",
+      "rounding": "unspecified"
+    },
+    {
+      "id": "y-Spl",
+      "caseId": "yonyou-2023",
+      "metric": "S_pl",
+      "status": "known",
+      "period": "2023",
+      "scope": "合并",
+      "currency": "CNY",
+      "effectiveAt": "2024-03-30",
+      "evidenceIds": [
+        "y-grants"
+      ],
+      "reason": "取政府补助附注计入当期损益的合计。",
+      "measurement": "grants-in-profit-or-loss",
+      "value": "393109808",
+      "unit": "元",
+      "sourceText": "393,109,808",
+      "rounding": "unspecified"
+    },
+    {
+      "id": "y-C",
+      "caseId": "yonyou-2023",
+      "metric": "C",
+      "status": "known",
+      "period": "2023",
+      "scope": "合并",
+      "currency": "CNY",
+      "effectiveAt": "2024-03-30",
+      "evidenceIds": [
+        "y-c-detail",
+        "y-c"
+      ],
+      "reason": "开发支出附注的本期内部开发支出合计，与研发投入表的本期资本化金额一致。",
+      "measurement": "internal-development-additions",
+      "value": "1610305306",
+      "unit": "元",
+      "sourceText": "1,610,305,306",
+      "rounding": "unspecified"
+    },
+    {
+      "id": "y-R",
+      "caseId": "yonyou-2023",
+      "metric": "R",
+      "status": "known",
+      "period": "2023",
+      "scope": "合并",
+      "currency": "CNY",
+      "effectiveAt": "2024-03-30",
+      "evidenceIds": [
+        "y-revenue",
+        "y-p-headers"
+      ],
+      "reason": "取年度合并利润表营业收入。",
+      "measurement": "consolidated-revenue",
+      "value": "9796071603",
+      "unit": "元",
+      "sourceText": "9,796,071,603",
+      "rounding": "unspecified"
+    },
+    {
+      "id": "y-E",
+      "caseId": "yonyou-2023",
+      "metric": "E",
+      "status": "known",
+      "period": "2023",
+      "scope": "合并",
+      "currency": "CNY",
+      "effectiveAt": "2024-03-30",
+      "evidenceIds": [
+        "y-e"
+      ],
+      "reason": "取研发投入表的本期费用化研发投入。",
+      "measurement": "expensed-rd-investment",
+      "value": "1604621157",
+      "unit": "元",
+      "sourceText": "1,604,621,157",
+      "rounding": "unspecified"
+    },
+    {
+      "id": "y-A-annual",
+      "caseId": "yonyou-2023",
+      "metric": "A",
+      "status": "missing",
+      "period": "2023",
+      "scope": "合并",
+      "currency": "CNY",
+      "effectiveAt": "2024-03-30",
+      "evidenceIds": [
+        "y-a-mixed"
+      ],
+      "reason": "研发费用附注列示无形资产摊销合计，尚需识别其中自行开发资产及其他损益科目中的金额。",
+      "measurement": "mixed-intangible-amortization",
+      "value": "709684562",
+      "unit": "元",
+      "sourceText": "709,684,562",
+      "rounding": "unspecified"
+    },
+    {
+      "id": "y-A-transfer",
+      "caseId": "yonyou-2023",
+      "metric": "A",
+      "status": "missing",
+      "period": "2023",
+      "scope": "合并",
+      "currency": "CNY",
+      "effectiveAt": "2024-03-30",
+      "evidenceIds": [
+        "y-a-transfer"
+      ],
+      "reason": "开发支出表的 1,695,648,177 元属于本期转为无形资产。",
+      "measurement": "intangible-transfers",
+      "value": "1695648177",
+      "unit": "元",
+      "sourceText": "1,695,648,177",
+      "rounding": "unspecified"
+    },
+    {
+      "id": "y-A-q",
+      "caseId": "yonyou-2023",
+      "metric": "A",
+      "status": "partial",
+      "period": "2023",
+      "scope": "合并",
+      "currency": "CNY",
+      "effectiveAt": "2024-07-11",
+      "evidenceIds": [
+        "y-a-q",
+        "y-a-mixed"
+      ],
+      "reason": "专项说明列出账面净值超过 1 亿元的四个 BIP 项目累计摊销。仍缺全部自行开发资产 2023 年实际进入损益的摊销金额。",
+      "measurement": "cumulative-project-amortization",
+      "scopeDetail": "四个 BIP 项目期末累计摊销",
+      "value": "92656",
+      "unit": "万元",
+      "sourceText": "92,656",
+      "rounding": "unspecified"
+    },
+    {
+      "id": "k-P",
+      "caseId": "king-friend-2023",
+      "metric": "P",
+      "status": "known",
+      "period": "2023",
+      "scope": "合并",
+      "currency": "CNY",
+      "effectiveAt": "2024-04-27",
+      "evidenceIds": [
+        "k-p",
+        "k-p-headers"
+      ],
+      "reason": "取合并利润表 2023 年度利润总额。",
+      "measurement": "consolidated-profit-before-tax",
+      "value": "-294758508.96",
+      "unit": "元",
+      "sourceText": "-294,758,508.96",
+      "rounding": "unspecified"
+    },
+    {
+      "id": "k-Snr",
+      "caseId": "king-friend-2023",
+      "metric": "S_nr",
+      "status": "known",
+      "period": "2023",
+      "scope": "合并",
+      "currency": "CNY",
+      "effectiveAt": "2024-04-27",
+      "evidenceIds": [
+        "k-nr"
+      ],
+      "reason": "取非经常性损益表披露的政府补助分项。",
+      "measurement": "nonrecurring-grants-before-tax",
+      "value": "54909397.90",
+      "unit": "元",
+      "sourceText": "54,909,397.90",
+      "rounding": "unspecified"
+    },
+    {
+      "id": "k-Spl",
+      "caseId": "king-friend-2023",
+      "metric": "S_pl",
+      "status": "known",
+      "period": "2023",
+      "scope": "合并",
+      "currency": "CNY",
+      "effectiveAt": "2024-04-27",
+      "evidenceIds": [
+        "k-grants",
+        "k-grants-breakdown"
+      ],
+      "reason": "采用政府补助附注披露的合计。其他收益附注中资产相关及收益相关两项合计同额。",
+      "measurement": "grants-in-profit-or-loss",
+      "value": "54620139.43",
+      "unit": "元",
+      "sourceText": "54,620,139.43",
+      "rounding": "unspecified"
+    },
+    {
+      "id": "k-C",
+      "caseId": "king-friend-2023",
+      "metric": "C",
+      "status": "known",
+      "period": "2023",
+      "scope": "合并",
+      "currency": "CNY",
+      "effectiveAt": "2024-04-27",
+      "evidenceIds": [
+        "k-c",
+        "k-c-total",
+        "k-rd-summary"
+      ],
+      "reason": "开发支出附注直接列示当期内部开发增加额，汇率影响列在其他增加。",
+      "measurement": "internal-development-additions",
+      "value": "218347192.61",
+      "unit": "元",
+      "sourceText": "218,347,192.61",
+      "rounding": "unspecified"
+    },
+    {
+      "id": "k-C-broad",
+      "caseId": "king-friend-2023",
+      "metric": "C",
+      "status": "partial",
+      "period": "2023",
+      "scope": "合并",
+      "currency": "CNY",
+      "effectiveAt": "2024-04-27",
+      "evidenceIds": [
+        "k-c-broad",
+        "k-cooperation"
+      ],
+      "reason": "按费用性质列示的合计为较广的研发披露，研发合作款另见同表。",
+      "measurement": "broad-capitalized-rd",
+      "value": "264384742.61",
+      "unit": "元",
+      "sourceText": "264,384,742.61",
+      "rounding": "unspecified"
+    },
+    {
+      "id": "k-C-reply",
+      "caseId": "king-friend-2023",
+      "metric": "C",
+      "status": "partial",
+      "period": "2023",
+      "scope": "合并",
+      "currency": "CNY",
+      "effectiveAt": "2024-06-22",
+      "evidenceIds": [
+        "k-c-reply",
+        "k-c-reply-amount",
+        "k-cooperation",
+        "k-c-broad"
+      ],
+      "reason": "监管回复将差额归为可退合作研发款，在其他应收款核算。年报原表差额为 46,037,550.00 元。",
+      "measurement": "refundable-research-payments",
+      "value": "4603",
+      "unit": "万元",
+      "sourceText": "4,603",
+      "rounding": "nearest"
+    },
+    {
+      "id": "k-C-mapped",
+      "caseId": "king-friend-2023",
+      "metric": "C",
+      "status": "known",
+      "period": "2023",
+      "scope": "合并",
+      "currency": "CNY",
+      "effectiveAt": "2024-06-22",
+      "evidenceIds": [
+        "k-c",
+        "k-c-reply"
+      ],
+      "reason": "续披露确认较窄口径对应当年开发支出内部增加，采用原表精确值。",
+      "measurement": "internal-development-additions",
+      "requiresMappingId": "king-c-internal",
+      "value": "218347192.61",
+      "unit": "元",
+      "sourceText": "218,347,192.61",
+      "rounding": "unspecified"
+    },
+    {
+      "id": "k-A",
+      "caseId": "king-friend-2023",
+      "metric": "A",
+      "status": "missing",
+      "period": "2023",
+      "scope": "合并",
+      "currency": "CNY",
+      "effectiveAt": "2024-04-27",
+      "evidenceIds": [
+        "k-a-mixed",
+        "k-a-transfer"
+      ],
+      "reason": "无形资产附注只按资产类型列示本期计提，开发支出转入损益栏为空。尚需自行开发资产本期实际进入损益的摊销。",
+      "measurement": "mixed-intangible-amortization",
+      "value": "27820907.64",
+      "unit": "元",
+      "sourceText": "27,820,907.64",
+      "rounding": "unspecified"
+    },
+    {
+      "id": "k-R",
+      "caseId": "king-friend-2023",
+      "metric": "R",
+      "status": "known",
+      "period": "2023",
+      "scope": "合并",
+      "currency": "CNY",
+      "effectiveAt": "2024-04-27",
+      "evidenceIds": [
+        "k-revenue",
+        "k-p-headers"
+      ],
+      "reason": "取年度合并利润表营业收入。",
+      "measurement": "consolidated-revenue",
+      "value": "3931387279.72",
+      "unit": "元",
+      "sourceText": "3,931,387,279.72",
+      "rounding": "unspecified"
+    },
+    {
+      "id": "k-E",
+      "caseId": "king-friend-2023",
+      "metric": "E",
+      "status": "known",
+      "period": "2023",
+      "scope": "合并",
+      "currency": "CNY",
+      "effectiveAt": "2024-04-27",
+      "evidenceIds": [
+        "k-e"
+      ],
+      "reason": "取研发投入表的本期费用化研发投入。",
+      "measurement": "expensed-rd-investment",
+      "value": "372293974.76",
+      "unit": "元",
+      "sourceText": "372,293,974.76",
+      "rounding": "unspecified"
+    },
+    {
+      "id": "asic-2019-P",
+      "caseId": "asic-2019",
+      "metric": "P",
+      "status": "known",
+      "period": "2019",
+      "scope": "合并",
+      "currency": "CNY",
+      "effectiveAt": "2021-04-28",
+      "evidenceIds": [
+        "asic-2019-p",
+        "asic-2019-p-headers"
+      ],
+      "reason": "2019 年度更正后合并利润总额。",
+      "measurement": "consolidated-profit-before-tax",
+      "adjustmentBasis": "restated",
+      "value": "8008092.04",
+      "unit": "元",
+      "sourceText": "8,008,092.04",
+      "rounding": "unspecified"
+    },
+    {
+      "id": "asic-2019-snr",
+      "caseId": "asic-2019",
+      "metric": "S_nr",
+      "status": "known",
+      "period": "2019",
+      "scope": "合并",
+      "currency": "CNY",
+      "effectiveAt": "2021-04-28",
+      "evidenceIds": [
+        "asic-2019-snr"
+      ],
+      "reason": "取更正后年报披露的非经常性损益明细税前分项。",
+      "measurement": "nonrecurring-grants-before-tax",
+      "adjustmentBasis": "restated",
+      "value": "2513736.00",
+      "unit": "元",
+      "sourceText": "2,513,736.00",
+      "rounding": "unspecified"
+    },
+    {
+      "id": "asic-2019-P-crosscheck",
+      "caseId": "asic-2019",
+      "metric": "P",
+      "status": "known",
+      "period": "2019",
+      "scope": "合并",
+      "currency": "CNY",
+      "effectiveAt": "2021-09-06",
+      "evidenceIds": [
+        "asic-2019-restated-p",
+        "asic-2019-adjustment-profit"
+      ],
+      "reason": "2020 年更正后年报中的 2019 比较列与 2019 年度更正后利润总额一致。净利润的调整另列。",
+      "measurement": "consolidated-profit-before-tax",
+      "adjustmentBasis": "restated",
+      "value": "8008092.04",
+      "unit": "元",
+      "sourceText": "8,008,092.04",
+      "rounding": "unspecified"
+    },
+    {
+      "id": "asic-2019-C",
+      "caseId": "asic-2019",
+      "metric": "C",
+      "status": "partial",
+      "period": "2019",
+      "scope": "合并",
+      "currency": "CNY",
+      "effectiveAt": "2021-09-06",
+      "evidenceIds": [
+        "asic-2019-rd",
+        "asic-2019-adjustment-rd"
+      ],
+      "reason": "更正说明给出开发支出期末余额调整。尚缺当年内部开发资本化增加额的独立取数。",
+      "measurement": "disclosure-gap",
+      "adjustmentBasis": "restated",
+      "value": "22396931.46",
+      "unit": "元",
+      "sourceText": "22,396,931.46",
+      "rounding": "unspecified"
+    },
+    {
+      "id": "asic-2019-A",
+      "caseId": "asic-2019",
+      "metric": "A",
+      "status": "missing",
+      "period": "2019",
+      "scope": "合并",
+      "currency": "CNY",
+      "effectiveAt": "2021-09-06",
+      "evidenceIds": [
+        "asic-2019-rd",
+        "asic-2019-adjustment-profit"
+      ],
+      "reason": "追溯说明载有研发摊销调整。尚需单列自行开发资产 2019 年实际计入损益的摊销。",
+      "measurement": "disclosure-gap",
+      "adjustmentBasis": "restated"
+    }
+  ],
+  "proposals": [
+    {
+      "id": "yonyou-a-coverage",
+      "caseId": "yonyou-2023",
+      "term": "账面净值超 1 亿元项目累计摊销",
+      "concept": "A",
+      "rationale": "保留累计摊销及项目范围，补充全集团自行开发资产本期实际计入损益的金额，含以前年度形成的资产。",
+      "evidenceIds": [
+        "y-a-q",
+        "y-a-q-bip"
+      ],
+      "counterEvidenceIds": [
+        "y-a-mixed",
+        "y-a-transfer"
+      ],
+      "affectedObservationIds": [
+        "y-A-q",
+        "y-A-transfer"
+      ],
+      "createdAt": "2024-07-11",
+      "status": "pending"
+    },
+    {
+      "id": "king-c-cooperation",
+      "caseId": "king-friend-2023",
+      "term": "按费用性质列示的资本化研发支出",
+      "concept": "C",
+      "rationale": "年报中较宽的合计含可退合作研发款。查问询回复和开发支出本期增加列后，保留两个披露口径。",
+      "evidenceIds": [
+        "k-c-broad",
+        "k-c-reply"
+      ],
+      "counterEvidenceIds": [
+        "k-c",
+        "k-cooperation"
+      ],
+      "affectedObservationIds": [
+        "k-C",
+        "k-C-broad",
+        "k-C-reply"
+      ],
+      "createdAt": "2024-06-22",
+      "status": "pending"
+    },
+    {
+      "id": "king-c-internal",
+      "caseId": "king-friend-2023",
+      "term": "开发支出本期增加 · 内部开发支出",
+      "concept": "C",
+      "rationale": "本期内部开发新增有可回查的年度原表，问询回复补充解释其与合作款的界线。",
+      "evidenceIds": [
+        "k-c",
+        "k-c-reply"
+      ],
+      "counterEvidenceIds": [
+        "k-c-broad"
+      ],
+      "affectedObservationIds": [
+        "k-C",
+        "k-C-mapped"
+      ],
+      "createdAt": "2024-06-22",
+      "status": "pending"
+    }
+  ]
+}

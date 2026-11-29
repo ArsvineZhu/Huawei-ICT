@@ -1,0 +1,29 @@
+services:
+  mingzheng:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    env_file:
+      - ../.env
+    environment:
+      HOST: 0.0.0.0
+      PORT: 4173
+      STATE_DIR: /var/lib/mingzheng
+      NEXENT_API_BASE: http://nexent-northbound:5013/nb/v1
+    ports:
+      - "127.0.0.1:4173:4173"
+    volumes:
+      - mingzheng-state:/var/lib/mingzheng
+    networks:
+      - nexent
+    healthcheck:
+      test: ["CMD", "bun", "-e", "const r = await fetch('http://127.0.0.1:4173/api/health'); process.exit(r.ok ? 0 : 1)"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+networks:
+  nexent:
+    external: true
+    name: nexent_network
+volumes:
+  mingzheng-state:

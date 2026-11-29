@@ -1,0 +1,22 @@
+{
+  "name": "mingzheng-disclosure-review",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.4",
+  "scripts": {
+    "start": "bun src/server/index.ts",
+    "dev": "bun --watch src/server/index.ts",
+    "check": "tsc --noEmit",
+    "mcp:verify": "bun scripts/verify-mcp.ts",
+    "skills:pack": "python3 scripts/pack-skills.py",
+    "agent:collect": "python3 scripts/collect-agent-export.py"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  }
+}

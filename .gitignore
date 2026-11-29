@@ -1,0 +1,21 @@
+# Local configuration and runtime data
+.env
+.env.*
+!.env.example
+.state/
+*.sqlite
+*.sqlite-*
+
+# Dependencies and filesystem metadata
+node_modules/
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+._*
+Thumbs.db
+
+# Downloaded data and local deliverables
+/data/pdfs/
+/data/evaluation.json
+/submission/

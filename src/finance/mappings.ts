@@ -1,6 +1,7 @@
 import type { MappingProposal, Metric, Observation } from "../contracts";
 import { intersectReported } from "./decimal";
 import { knownCandidate, matchesMeasurement } from "./indicators";
+import { selectEdits } from "./revision";
 
 const closeMeasures = {
   C: new Set(["broad-capitalized-rd", "refundable-research-payments", "intangible-transfers"]),
@@ -36,12 +37,16 @@ export function assessMappings(proposals: MappingProposal[], observations: Obser
       reason: "保留现有取数，等待补足当期和完整范围的证据。",
     }];
     const options: { decision: "accept" | "reject" | "request-evidence"; score: number; reason: string }[] = [...reviewOptions];
-    if (hasEvidence && compatible.length && !counterexamples.length &&
-      candidates.length === compatible.length &&
+    const correctScope = compatible.length > 0 && candidates.length === compatible.length && !counterexamples.length &&
       new Set(compatible.map(({ row }) => [row.scope, row.period, row.adjustmentBasis ?? "as-reported"].join("|"))).size === 1 &&
-      intersectReported(compatible.map(({ interval }) => interval))) {
+      !!intersectReported(compatible.map(({ interval }) => interval));
+    const choice = selectEdits([{ id: proposal.id, necessary: true }], [{
+      id: proposal.id, kind: "mapping", issues: [proposal.id], evidenceRefs: proposal.evidenceIds,
+      checks: { definition: correctScope, locator: hasEvidence, independent: false },
+    }]);
+    if (choice.best.ids.includes(proposal.id)) {
       options.push({
-        decision: "accept", score: 3.5,
+        decision: "accept", score: choice.best.score,
         reason: "同一期间和合并范围下可回查金额，候选的计量属性满足该指标。",
       });
     }

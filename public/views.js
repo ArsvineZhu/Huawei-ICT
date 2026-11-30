@@ -242,6 +242,7 @@ const graphTypes = {
   metric: '采用分项',
   term: '映射术语',
   concept: '会计概念',
+  standard: '会计依据',
   proposal: '映射提案',
   result: '底稿',
   case: '案例',
@@ -270,7 +271,8 @@ export function graphDetail(graph, selected) {
   const node = graph.nodes.find(item => item.id === selected);
   if (!node) return '<p class="muted">选择节点查看关联与证据。</p>';
   const linked = graph.edges.filter(edge => edge.source === selected || edge.target === selected);
-  return `<h3>${escape(node.label)}</h3><ul class="source-list">
+  return `<h3>${escape(node.label)}</h3>${node.summary ? `<p>${escape(node.summary)}</p>` : ''}
+  ${node.url ? `<div class="card-actions">${externalLink(node.url, '查看正式发布')}</div>` : ''}<ul class="source-list">
     ${linked.map(edge => {
       const otherId = edge.source === selected ? edge.target : edge.source;
       const other = graph.nodes.find(item => item.id === otherId);
@@ -291,7 +293,10 @@ export function candidateReview(candidate) {
 }
 
 export function reviewRecords(data) {
-  return [...(data.proposals ?? []), ...(data.candidates ?? []).map(candidateReview)];
+  const items = [...(data.proposals ?? []), ...(data.candidates ?? []).map(candidateReview)];
+  const positions = new Map((data.reviewQueue ?? []).map(({ id, kind }, index) => [kind + ":" + id, index]));
+  const position = (item) => positions.get((item.type === "candidate" ? "fact:" : "mapping:") + item.id) ?? positions.size;
+  return items.sort((a, b) => position(a) - position(b));
 }
 
 function taskReviewButton(run, label = '查看任务复核') {
@@ -328,6 +333,16 @@ function agentEvents(events) {
   </details>`;
 }
 
+function agentSources(events = []) {
+  const sources = new Map();
+  for (const { type, tool, source } of events) {
+    if (type === 'mcp_call' && tool === 'evidence_get' && source?.id) sources.set(source.id, source);
+  }
+  if (!sources.size) return '';
+  return `<section class="review-section"><h3>本轮回读原文</h3><ul class="source-list">${[...sources.values()].map(source =>
+    `<li><button type="button" class="text-button" data-agent-source data-evidence="${escape(source.id)}">${icon('file')}${escape(source.title)} · PDF 第 ${escape(source.page)} 页${icon('right')}</button></li>`).join('')}</ul></section>`;
+}
+
 export function agentOutput(state) {
   if (state.pending) return '<p class="loading inline">正在等待 Nexent Agent 返回结果…</p>';
   const run = state.run;
@@ -339,6 +354,7 @@ export function agentOutput(state) {
   return `<section class="card detail-card form-stack">
     <div class="review-heading"><h2>运行结果</h2><span class="tag green">Nexent</span></div>
     ${run.answer ? `<div class="agent-answer">${escape(run.answer)}</div>` : '<p class="muted">Agent 本轮未返回文字答复。</p>'}
+    ${agentSources(run.events)}
     ${run.taskId ? `<p class="muted">任务 <code>${escape(run.taskId)}</code>${run.conversationId != null ? ` · 会话 <code>${escape(run.conversationId)}</code>` : ''}</p>` : ''}
     ${agentEvents(run.events)}
     ${reviewAction}

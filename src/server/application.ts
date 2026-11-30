@@ -8,9 +8,11 @@ import type { CaseInfo, CaseQuery, Corpus, Disclosure, Observation } from "../co
 import { review, compare, assessMappings } from "../finance";
 import { attachAmountBinding, createCandidateValidator } from "../finance/amount-proof";
 import { matchesMeasurement, metricLabels } from "../finance/indicators";
+import { rankReview, type ReviewWork } from "../finance/revision";
 import { AppError, digest, financeSchemaSql, Storage } from "./storage";
 import { Nexent } from "./nexent";
 import { disclosurePdfParserId, parseDisclosurePdf } from "./pdf";
+import { registerReviewedFigure } from "./reference-evidence";
 
 export const root = resolve(import.meta.dir, "../..");
 export const stateDir = resolve(root, Bun.env.STATE_DIR || ".state");
@@ -92,6 +94,7 @@ const application = createApplicationModule({
     });
   }
   knowledge.importCorpus({ cases: [], observations: corpus.observations, proposals: corpus.proposals });
+  await registerReviewedFigure(knowledge);
 
   const caseInfo = (caseId: string) => knowledge.caseInfo(caseId);
   const nexentStatus = () => ({ configured: nexent.configured, agentName: nexent.agentName, requiresReviewer: Boolean(Bun.env.REVIEWER_SECRET) });
@@ -123,13 +126,18 @@ const application = createApplicationModule({
     return storage.saveResult(result, [...selections.values()], supersedesResultId);
   }
 
-  async function impact(input: CaseQuery & { sourceId?: string; proposalId?: string }) {
-    const impact = knowledge.impact(input);
-    const affectedIds = new Set(impact.observationIds);
-    const affectedEvidence = new Set(impact.evidenceIds);
-    const resultIds = (await storage.results(input.caseId, { asOf: input.asOf, at: impact.at })).filter(result =>
+  function affectedResults(results: Awaited<ReturnType<Storage["results"]>>, observationIds: string[], evidenceIds: string[]) {
+    const affectedIds = new Set(observationIds);
+    const affectedEvidence = new Set(evidenceIds);
+    return results.filter(result =>
       result.observationIds.some(id => affectedIds.has(id)) ||
       result.evidenceIds.some(id => affectedEvidence.has(id))).map(result => result.id);
+  }
+
+  async function impact(input: CaseQuery & { sourceId?: string; proposalId?: string }) {
+    const impact = knowledge.impact(input);
+    const saved = await storage.results(input.caseId, { asOf: input.asOf, at: impact.at });
+    const resultIds = affectedResults(saved, impact.observationIds, impact.evidenceIds);
     return { ...impact, resultIds };
   }
 
@@ -144,14 +152,46 @@ const application = createApplicationModule({
       resultIds: [...new Set(impacts.flatMap(item => item.resultIds))] } };
   }
 
-  function workbench(query: CaseQuery) {
+  async function workbench(query: CaseQuery) {
     const snapshot = knowledge.snapshot(query);
     const dates = [...new Set(snapshot.documents.map(doc => doc.publishedAt))].sort();
     const priorAsOf = dates.at(-2) ?? dates[0] ?? query.asOf;
     const pinned = { ...query, at: snapshot.at };
+    const proposals = knowledge.proposals(pinned);
+    const candidates = knowledge.candidates(pinned);
+    const pendingProposals = proposals.filter(item => item.status === "pending" || item.status === "needs-evidence");
+    const pendingCandidates = candidates.filter(item => item.status === "pending" || item.status === "needs-evidence");
+    const result = compute(pinned, snapshot);
+    const saved = pendingProposals.length || pendingCandidates.length ? await storage.results(query.caseId, pinned) : [];
+    const blocked = (metrics: readonly string[]) =>
+      result.missing.filter(item => metrics.includes(item.metric)).map(item => item.metric);
+    const work: ReviewWork[] = pendingProposals.map(item => {
+      const affected = knowledge.impact({ ...pinned, proposalId: item.id });
+      const [assessment] = assessMappings(
+        [{ ...item, affectedObservationIds: item.affectedObservationIds ?? affected.observationIds }],
+        snapshot.observations, pinned.asOf,
+      );
+      const [best, second] = assessment?.options ?? [];
+      const open = best?.decision === "accept" && item.assessment?.verdict !== "blocked";
+      return {
+        id: item.id, kind: "mapping", createdAt: item.createdAt,
+        ready: item.status === "pending" && (open || best?.decision === "reject"),
+        resultIds: affectedResults(saved, affected.observationIds, affected.evidenceIds),
+        blockedInputs: open ? blocked(affected.metrics) : [],
+        ...(best && second ? { scoreGap: best.score - second.score } : {}),
+      };
+    });
+    for (const item of pendingCandidates) {
+      const row = item.observation;
+      work.push({
+        id: item.id, kind: "fact", createdAt: item.submittedAt, ready: item.status === "pending",
+        resultIds: affectedResults(saved, row.supersedes ? [row.supersedes] : [], row.evidenceIds),
+        blockedInputs: row.status === "known" ? blocked([row.metric]) : [],
+      });
+    }
     return {
-      case: snapshot.case, asOf: query.asOf, at: snapshot.at, priorAsOf, documents: snapshot.documents, result: compute(pinned, snapshot),
-      proposals: knowledge.proposals(pinned), candidates: knowledge.candidates(pinned), nexent: nexentStatus(),
+      case: snapshot.case, asOf: query.asOf, at: snapshot.at, priorAsOf, documents: snapshot.documents,
+      result, proposals, candidates, reviewQueue: rankReview(work), nexent: nexentStatus(),
     };
   }
 

@@ -55,6 +55,15 @@ docker compose -f deploy/compose.yml up --build -d
 ## 数据与验证
 
 - 三家公司六份披露的来源、物理页、财务观察和映射提案随样本提供。首次启动将原件和证据登记到 Themelios 与 Nous。`bun scripts/data-fetch.ts --verify` 校验本地原件。 [公开披露与证据](data/corpus.json)
+- 用友专项说明第 10 页的嵌入图、相邻 BIP 收入文字与第 14 页摊销表均可从证据网络打开。RapidOCR 在嵌入图中输出 55 个文本框，读出 `750.4`、`2027` 和单位 `$B`。原件核读将三者登记为 2027 年市场支出预测 750.4 十亿美元。2023 年用友 BIP 收入 31.2 亿元来自同页正文。 [原页区域](data/reviewed-figure-evidence.json) · [OCR 原始输出](data/recognized-figure-evidence.json)
+
+安装 Poppler 后，可在 Python 3.12 环境重跑嵌入图识别。程序调用单线程 ONNX Runtime CPU，保留图像像素四边形和映射到原 PDF 物理页的坐标。
+
+```sh
+python -m pip install rapidocr-onnxruntime==1.4.4 onnxruntime==1.32.0
+python scripts/recognize-figure.py data/pdfs/yonyou-inquiry.pdf 10 --output data/recognized-figure-evidence.json
+```
+- 证据网络和映射提案附上有日期的会计条款摘要及官方链接。可查看内部研发资本化、无形资产摊销和非经常性政府补助各自的判断依据。 [条款登记](data/reference-standards.json)
 - 保存底稿时同时记录知识日期、提交切点、原件页和解析定位。在「已保存底稿」中选择「按保存版本复算」，可用同一批证据重算。
 - `bun scripts/evaluate-finance.ts --write` 重跑公开已知案例和独立手制规则用例，在本地生成 `data/evaluation.json`。公开案例的候选和标签来自人工核对。
 - `bun run mcp:verify` 通过官方 MCP 客户端验证工具发现、原文检索、数据范围、完整文本结果与底稿保存。`bun run check` 检查 TypeScript。

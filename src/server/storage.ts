@@ -27,7 +27,7 @@ export type AgentTask = CaseQuery & {
   runContextId?: string;
   turnId?: string;
   answer?: string;
-  events: { type: string; tool?: string }[];
+  events: { type: string; tool?: string; source?: { id: string; title: string; page: number } }[];
   reviewId?: string;
   error?: string;
 };

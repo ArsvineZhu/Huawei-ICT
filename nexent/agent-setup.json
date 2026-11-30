@@ -4,7 +4,7 @@
   "agentName": "finance_disclosure_review",
   "displayName": "明证金融披露审查",
   "publishMode": "normal",
-  "max_steps": 3,
+  "max_steps": 4,
   "promptFile": "agent-prompt.md",
   "model": {
     "capability": "OpenAI-compatible chat with coding and tool use",
@@ -15,10 +15,15 @@
     "requestTimeoutSeconds": 180
   },
   "externalKnowledgeBase": {
-    "store": "SQLite + FTS5",
+    "store": "@nous/knowledge on a shared Themelios application",
+    "assets": "Themelios materials for original disclosures and page parses, results for saved reviews",
+    "retrieval": "FTS5 candidates, Themelios text embeddings and Nexus River relationship ranking",
     "corpus": "../data/corpus.json",
     "sourceDirectory": "../data/pdfs",
-    "queryTools": ["evidence_search", "evidence_get"]
+    "queryTools": [
+      "evidence_search",
+      "evidence_get"
+    ]
   },
   "mcp": {
     "name": "Mingzheng",
@@ -48,6 +53,11 @@
   "northbound": {
     "path": "/nb/v1/chat/run",
     "mode": "complete",
-    "runtimeMetadata": ["runContextId", "caseId", "asOf", "taskId"]
+    "runtimeMetadata": [
+      "runContextId",
+      "caseId",
+      "asOf",
+      "taskId"
+    ]
   }
 }

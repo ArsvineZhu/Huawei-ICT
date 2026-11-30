@@ -108,11 +108,16 @@ function notify(messageText) {
 }
 
 async function initialize() {
+  const params = new URLSearchParams(window.location.search);
+  const requestedEvidence = params.get('evidence');
   try {
     const payload = await api('/cases');
     state.cases = payload.cases;
     state.nexent = payload.nexent;
     await loadWorkbench();
+    if (requestedEvidence && !state.error && state.data?.case.id === params.get('case')) {
+      await openEvidence(requestedEvidence, undefined, false, { ...caseQuery(), at: params.get('at') });
+    }
   } catch (error) {
     state.error = message(error);
     state.loading = false;
@@ -318,12 +323,12 @@ function metricContext(metric) {
   return item && { metric, title: itemName(metric), reason: item.reason, ids: item.evidenceIds };
 }
 
-async function openEvidence(id, context, replace = false) {
+async function openEvidence(id, context, replace = false, scope) {
   const loading = drawerFrame('原文证据', '<p class="loading inline">正在读取披露原文…</p>', '证据阅读');
   const generation = replace ? ++drawerGeneration : openDrawer(loading);
   if (replace) updateDrawer(loading, true);
   try {
-    const payload = await api(`/evidence/${encodeURIComponent(id)}`);
+    const payload = await api(`/evidence/${encodeURIComponent(id)}`, { params: scope });
     if (drawer.open && generation === drawerGeneration) {
       updateDrawer(evidenceDrawer(payload, context), true);
       if (replace) drawer.querySelector('.evidence-tabs [aria-pressed="true"]')?.focus({ preventScroll: true });
@@ -708,7 +713,9 @@ document.addEventListener('click', event => {
   }
   if (target.dataset.evidence) {
     target.focus({ preventScroll: true });
-    void openEvidence(target.dataset.evidence);
+    const run = target.hasAttribute('data-agent-source') && state.agent.run;
+    const scope = run ? { caseId: run.caseId, asOf: run.asOf, at: run.at } : undefined;
+    void openEvidence(target.dataset.evidence, undefined, false, scope);
     return;
   }
   if (target.dataset.evidenceChoice) {

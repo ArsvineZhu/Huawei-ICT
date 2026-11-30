@@ -6,6 +6,7 @@ import { KnowledgeError } from "@nous/knowledge";
 import { openApplication, root } from "./application";
 import { createMcpHandler } from "./mcp";
 import { maxDisclosurePdfBytes, PdfParseError } from "./pdf";
+import { addReferenceStandards } from "./reference-evidence";
 import { caseQuery, date, decisionInput, id, observationInput, pdfRegistration, proposalInput, reviewScope, validateProposalReferences } from "./schema";
 
 const app = await openApplication();
@@ -113,8 +114,8 @@ const server = Bun.serve({
       }
       if (method === "GET" && path === "/api/health") return json({ ok: true, nexent: app.nexentStatus() });
       if (method === "GET" && path === "/api/cases") return json({ cases: app.listCases(), asOf: app.today(), nexent: app.nexentStatus() });
-      if (method === "GET" && path === "/api/workbench") return json(app.workbench(query()));
-      if (method === "GET" && path === "/api/graph") return json(app.knowledge.graph(query()));
+      if (method === "GET" && path === "/api/workbench") return json(await app.workbench(query()));
+      if (method === "GET" && path === "/api/graph") return json(addReferenceStandards(app.knowledge.graph(query())));
       if (method === "GET" && path === "/api/search") return json(await app.knowledge.search({
         ...query(), query: z.string().trim().min(1).max(250).parse(url.searchParams.get("q")), limit: 8,
       }));
@@ -145,7 +146,9 @@ const server = Bun.serve({
         if (!result) throw new AppError(404, "RESULT_NOT_FOUND", "找不到该底稿。");
         return json(result);
       }
-      if (method === "GET" && parts[2] === "evidence" && parts.length === 4) return json(app.getEvidence(parts[3]));
+      if (method === "GET" && parts[2] === "evidence" && parts.length === 4) {
+        return json(app.getEvidence(parts[3], url.searchParams.has("caseId") ? query() : undefined));
+      }
       if (method === "GET" && parts[2] === "evidence" && parts[4] === "page.png") {
         const file = await app.pagePreview(parts[3]);
         return new Response(file, { headers: { "Content-Type": "image/png", "Cache-Control": "private, max-age=3600" } });

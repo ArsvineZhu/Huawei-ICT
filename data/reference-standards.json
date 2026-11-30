@@ -1,0 +1,32 @@
+[
+  {
+    "id": "cas6-development-recognition",
+    "issuer": "财政部",
+    "title": "企业会计准则第6号——无形资产",
+    "locator": "第七至九条",
+    "effectiveFrom": "2007-01-01",
+    "url": "https://kjs.mof.gov.cn/zt/kjzzss/kuaijizhunzeshishi/200806/t20080618_46242.htm",
+    "metrics": ["C", "E"],
+    "summary": "区分研究阶段和开发阶段。研究支出发生时计入损益。开发支出进入无形资产需同时满足技术可行、完成和使用或出售的意图、预期经济利益、资源支持及可靠计量条件。"
+  },
+  {
+    "id": "cas6-amortization",
+    "issuer": "财政部",
+    "title": "企业会计准则第6号——无形资产",
+    "locator": "第十七条",
+    "effectiveFrom": "2007-01-01",
+    "url": "https://kjs.mof.gov.cn/zt/kjzzss/kuaijizhunzeshishi/200806/t20080618_46242.htm",
+    "metrics": ["A"],
+    "summary": "使用寿命有限的无形资产从达到可使用状态开始，在使用寿命内系统摊销，通常计入当期损益。判断自行开发资产的本期摊销金额时，另需查明资产范围、当期金额及损益归属。"
+  },
+  {
+    "id": "csrc2023-65-grants",
+    "issuer": "中国证监会",
+    "title": "证监会公告〔2023〕65号 · 非经常性损益（2023年修订）",
+    "locator": "附件1 第二条、第三条第（二）项、第四条",
+    "effectiveFrom": "2023-12-22",
+    "url": "https://www.csrc.gov.cn/csrc/c101954/c7451398/content.shtml",
+    "metrics": ["S_nr", "S_pl"],
+    "summary": "计入当期损益的政府补助通常列入非经常性损益。若补助同时与正常业务密切相关、符合政策、按确定的标准享受并产生持续影响，则按例外处理。判断还需考虑经济性质、行业和业务模式及重要性。"
+  }
+]

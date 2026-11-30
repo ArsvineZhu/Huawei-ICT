@@ -14,6 +14,10 @@ const amountAttributes = z.object({
   financeAmount: amountBinding.extend({ contextEvidenceIds: z.array(z.string()) }),
 });
 
+export function readAmountBinding(evidence: Evidence) {
+  return amountAttributes.safeParse(evidence.attributes).data?.financeAmount;
+}
+
 const numericToken = /(?<![\d.,])[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?![\d.,])/g;
 const normalizeNumberGlyphs = (text: string) => text.normalize("NFKC").replaceAll("−", "-");
 
@@ -89,10 +93,9 @@ export function createCandidateValidator(corpus: Pick<Corpus, "evidence" | "obse
     if (!cited || !printed || !containsAmount(cited, printed)) {
       throw new KnowledgeError("金额原文须与所选证据中唯一对应的数值一致。", 422);
     }
-    const attributes = amountAttributes.safeParse(cited.attributes);
+    const source = readAmountBinding(cited);
     const facts = [...(curated.get(cited.id) ?? [])];
-    if (attributes.success) {
-      const source = attributes.data.financeAmount;
+    if (source) {
       if (!source.contextEvidenceIds.every(id => context.evidence.some(({ evidence }) =>
         evidence.id === id && evidence.documentId === cited.documentId))) {
         throw new KnowledgeError("请同时引用金额格、列头、单位和期间证据。", 422);

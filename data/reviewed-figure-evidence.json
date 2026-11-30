@@ -1,0 +1,50 @@
+[
+  {
+    "id": "y-market-forecast-figure",
+    "caseId": "yonyou-2023",
+    "documentId": "yonyou-inquiry-2023",
+    "page": 10,
+    "printedPage": "10",
+    "section": "市场预测图 · 中国数字化转型支出规模和预测概况",
+    "quote": "2022–2027 支出（$B）与增长（%）；2027 总体市场 750.4",
+    "region": [
+      0.1917,
+      0.0856,
+      0.8016,
+      0.3613
+    ],
+    "granularity": "region",
+    "attributes": {
+      "format": "figure",
+      "recognition": "checked-visible-labels",
+      "originalImageObject": 75,
+      "measure": "中国数字化转型市场支出预测",
+      "year": 2027,
+      "value": "750.4",
+      "unit": "十亿美元"
+    }
+  },
+  {
+    "id": "y-bip-revenue-p10",
+    "caseId": "yonyou-2023",
+    "documentId": "yonyou-inquiry-2023",
+    "page": 10,
+    "printedPage": "10",
+    "section": "用友 BIP 项目披露 · 2023 年收入",
+    "quote": "用友 BIP 2020 年至 2023 年产生的收入分别为 8.2 亿元、10.3 亿元、28.2 亿元、31.2 亿元",
+    "region": [
+      0.149,
+      0.458,
+      0.846,
+      0.502
+    ],
+    "granularity": "region",
+    "attributes": {
+      "format": "paragraph",
+      "measure": "用友 BIP 项目收入",
+      "year": 2023,
+      "value": "31.2",
+      "unit": "亿元"
+    }
+  }
+]

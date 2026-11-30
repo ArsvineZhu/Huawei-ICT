@@ -2,6 +2,7 @@ import type {
   CaseInfo, Disclosure as KnowledgeDisclosure, EvidenceInput, MappingProposal,
   Observation as KnowledgeObservation,
 } from "@nous/knowledge";
+import type { CommitPoint } from "@themelios/core";
 
 export type { CaseInfo, Decision, MappingProposal, ObservationStatus } from "@nous/knowledge";
 
@@ -36,6 +37,7 @@ export interface Corpus {
 export interface CaseQuery {
   caseId: string;
   asOf: string;
+  at?: CommitPoint;
   period?: string;
   scope?: string;
   adjustmentBasis?: "as-reported" | "restated";

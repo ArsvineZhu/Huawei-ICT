@@ -1,11 +1,12 @@
 import { mkdir, rename } from "node:fs/promises";
 import { resolve } from "node:path";
 import { applicationSettings, createApplicationModule, type ApplicationSettings } from "@themelios/application";
-import { errorCode, type Selection } from "@themelios/core";
+import { errorCode, selectionRangeKey, type Selection } from "@themelios/core";
 import { Installation } from "@themelios/runtime";
 import { knowledgeSchemaSql, KnowledgeError, openKnowledge } from "@nous/knowledge";
 import type { CaseInfo, CaseQuery, Corpus, Disclosure, Observation } from "../contracts";
 import { review, compare, assessMappings } from "../finance";
+import { attachAmountBinding, createCandidateValidator } from "../finance/amount-proof";
 import { matchesMeasurement, metricLabels } from "../finance/indicators";
 import { AppError, digest, financeSchemaSql, Storage } from "./storage";
 import { Nexent } from "./nexent";
@@ -47,6 +48,7 @@ const application = createApplicationModule({
   tasks: [],
   schemaSql: [knowledgeSchemaSql, financeSchemaSql].join("\n"),
 }, async ctx => {
+  const corpus = await Bun.file(resolve(root, "data/corpus.json")).json() as Corpus;
   const knowledge = openKnowledge<ApplicationSettings, Observation>(ctx, {
     concepts: metricLabels,
     nexus: {
@@ -58,17 +60,20 @@ const application = createApplicationModule({
         throw new KnowledgeError("可采用金额须明确提供与指标一致的计量口径。", 422);
       }
     },
+    validateCandidate: createCandidateValidator(corpus),
     evaluateMapping: (proposal, observations, asOf) => assessMappings([proposal], observations, asOf)[0],
   });
   const storage = new Storage(ctx.database, ctx.api.results);
   const nexent = new Nexent(storage);
 
-  const corpus = await Bun.file(resolve(root, "data/corpus.json")).json() as Corpus;
   // Adopt original bytes before exposing the already reviewed sample locators.
   for (const item of corpus.cases) knowledge.registerCase(item);
   const pending = [...corpus.documents];
   while (pending.length) {
-    const index = pending.findIndex(doc => !pending.some(other => other.id === doc.supersedes || other.id === doc.supplements));
+    const index = pending.findIndex(doc => {
+      const parents = doc.sourceOrigin?.kind === "derived" ? doc.sourceOrigin.parents : [];
+      return !pending.some(other => other.id === doc.supersedes || other.id === doc.supplements || parents.includes(other.id));
+    });
     if (index < 0) throw new Error("样本披露的版本关系成环。");
     const [document] = pending.splice(index, 1);
     if (!document.localPath) throw new Error("样本披露缺少原件路径：" + document.id);
@@ -91,12 +96,11 @@ const application = createApplicationModule({
   const caseInfo = (caseId: string) => knowledge.caseInfo(caseId);
   const nexentStatus = () => ({ configured: nexent.configured, agentName: nexent.agentName, requiresReviewer: Boolean(Bun.env.REVIEWER_SECRET) });
 
-  function compute(query: CaseQuery) {
-    const item = caseInfo(query.caseId);
-    const snapshot = knowledge.snapshot(query);
+  function compute(query: CaseQuery, snapshot = knowledge.snapshot(query)) {
+    const item = snapshot.case;
     const result = review({ ...query, period: item.period, scope: item.scope }, snapshot.observations, snapshot.mappings);
     const basis = digest(JSON.stringify({ snapshot: snapshot.id, result }));
-    return { ...result, basis };
+    return { ...result, basis, at: snapshot.at, snapshotId: snapshot.id };
   }
 
   async function save(query: CaseQuery, expectedBasis?: string, supersedesResultId?: string) {
@@ -110,12 +114,11 @@ const application = createApplicationModule({
     }
     const selections = new Map<string, Selection>();
     for (const id of result.evidenceIds) {
-      const record = knowledge.getEvidence(id);
+      const record = knowledge.getEvidence(id, result.at);
       if (!record) throw new AppError(409, "EVIDENCE_NOT_FOUND", "底稿所用证据已变更，请重新计算。");
-      const source = record.evidence.sourceRef;
-      const selection = { ref: source };
-      selections.set(source, selection);
-      selections.set(record.evidence.parseRef + record.evidence.locator, record.evidence.selection);
+      const { selection, parseRef, locator } = record.evidence;
+      selections.set(selection.ref + selectionRangeKey(selection.range), selection);
+      selections.set(parseRef + locator, { ref: parseRef, range: { kind: "json", pointer: locator } });
     }
     return storage.saveResult(result, [...selections.values()], supersedesResultId);
   }
@@ -123,35 +126,49 @@ const application = createApplicationModule({
   async function impact(input: CaseQuery & { sourceId?: string; proposalId?: string }) {
     const impact = knowledge.impact(input);
     const affectedIds = new Set(impact.observationIds);
-    const affectedMetrics = new Set(impact.metrics);
-    const resultIds = (await storage.results(input.caseId)).filter(result =>
+    const affectedEvidence = new Set(impact.evidenceIds);
+    const resultIds = (await storage.results(input.caseId, { asOf: input.asOf, at: impact.at })).filter(result =>
       result.observationIds.some(id => affectedIds.has(id)) ||
-      result.items.some(item => affectedMetrics.has(item.metric))).map(result => result.id);
+      result.evidenceIds.some(id => affectedEvidence.has(id))).map(result => result.id);
     return { ...impact, resultIds };
   }
 
-  async function difference(caseId: string, beforeDate: string, afterDate: string) {
-    const before = compute({ caseId, asOf: beforeDate });
-    const after = compute({ caseId, asOf: afterDate });
-    const introduced = knowledge.snapshot({ caseId, asOf: afterDate }).documents.filter(doc => doc.publishedAt > beforeDate);
-    const impacts = await Promise.all(introduced.map(doc => impact({ caseId, asOf: afterDate, sourceId: doc.id })));
+  async function difference(caseId: string, beforeDate: string, afterDate: string, at?: CaseQuery["at"]) {
+    const afterQuery = { caseId, asOf: afterDate, at };
+    const snapshot = knowledge.snapshot(afterQuery);
+    const before = compute({ caseId, asOf: beforeDate, at: snapshot.at });
+    const after = compute(afterQuery, snapshot);
+    const introduced = snapshot.documents.filter(doc => doc.publishedAt > beforeDate);
+    const impacts = await Promise.all(introduced.map(doc => impact({ ...afterQuery, at: snapshot.at, sourceId: doc.id })));
     return { ...compare(before, after), before, after, impact: { documents: introduced, sources: impacts,
       resultIds: [...new Set(impacts.flatMap(item => item.resultIds))] } };
   }
 
   function workbench(query: CaseQuery) {
-    const item = caseInfo(query.caseId);
     const snapshot = knowledge.snapshot(query);
     const dates = [...new Set(snapshot.documents.map(doc => doc.publishedAt))].sort();
     const priorAsOf = dates.at(-2) ?? dates[0] ?? query.asOf;
+    const pinned = { ...query, at: snapshot.at };
     return {
-      case: item, asOf: query.asOf, priorAsOf, documents: snapshot.documents, result: compute(query),
-      proposals: knowledge.proposals(query), candidates: knowledge.candidates(query), nexent: nexentStatus(),
+      case: snapshot.case, asOf: query.asOf, at: snapshot.at, priorAsOf, documents: snapshot.documents, result: compute(pinned, snapshot),
+      proposals: knowledge.proposals(pinned), candidates: knowledge.candidates(pinned), nexent: nexentStatus(),
     };
   }
 
+  async function replayResult(id: string) {
+    const saved = await storage.result(id);
+    if (!saved) throw new AppError(404, "RESULT_NOT_FOUND", "找不到该底稿。");
+    if (!saved.at || !saved.snapshotId) throw new AppError(409, "RESULT_CUT_UNAVAILABLE", "此底稿未记录知识提交切点。");
+    const result = compute({ caseId: saved.caseId, asOf: saved.asOf, at: saved.at, adjustmentBasis: saved.adjustmentBasis });
+    if (result.basis !== saved.basis || result.snapshotId !== saved.snapshotId) {
+      throw new AppError(409, "RESULT_REPLAY_CHANGED", "当前计算与底稿记录的结果有差异。");
+    }
+    return { ...result, id: saved.id, resultRef: saved.resultRef, sources: saved.sources,
+      supersedesResultId: saved.supersedesResultId };
+  }
+
   function getEvidence(id: string, scope?: CaseQuery) {
-    const record = knowledge.getEvidence(id);
+    const record = knowledge.getEvidence(id, scope?.at);
     if (!record || (scope && (record.evidence.caseId !== scope.caseId || record.document.publishedAt > scope.asOf))) {
       throw new AppError(404, "EVIDENCE_NOT_FOUND", "当前范围内找不到该证据。");
     }
@@ -198,11 +215,15 @@ const application = createApplicationModule({
       caseId: item.id, documentId: document.id, period: item.period, scope: item.scope,
       publishedAt: document.publishedAt, company: item.company,
     });
+    const evidence = parsed.evidence.map((entry) => {
+      const observation = parsed.observations.find((row) => row.evidenceIds[0] === entry.id);
+      return observation ? attachAmountBinding(entry, observation) : entry;
+    });
     const adopted = await knowledge.registerDocument({
       caseInfo: item, document, bytes, parse: {
         parserId: disclosurePdfParserId,
         pageCount: parsed.pageCount,
-        evidence: parsed.evidence,
+        evidence,
         observations: parsed.observations,
       },
     });
@@ -212,7 +233,7 @@ const application = createApplicationModule({
 
   return {
     ...ctx.api, knowledge, storage, nexent, caseInfo, listCases: () => knowledge.listCases(), today,
-    nexentStatus, compute, save, impact, difference, workbench, getEvidence, pagePreview, importPdf,
+    nexentStatus, compute, save, replayResult, impact, difference, workbench, getEvidence, pagePreview, importPdf,
   };
 });
 

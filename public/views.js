@@ -279,22 +279,32 @@ export function graphDetail(graph, selected) {
   </ul>${linked.length ? '' : '<p class="muted">暂无关联证据。</p>'}`;
 }
 
-export function reviewRecords(data) {
-  const candidates = (data.candidates ?? []).map(candidate => ({
+export function candidateReview(candidate) {
+  return {
     ...candidate,
     type: 'candidate',
     term: itemName(candidate.observation.metric),
     concept: candidate.observation.value === undefined ? '待核验金额' : `${candidate.observation.value} ${candidate.observation.unit ?? ''}`,
     rationale: candidate.observation.reason,
     evidenceIds: [...new Set([candidate.valueEvidenceId, ...candidate.observation.evidenceIds].filter(Boolean))],
-  }));
-  return [...(data.proposals ?? []), ...candidates];
+  };
 }
 
-export function reviews(data, filter) {
+export function reviewRecords(data) {
+  return [...(data.proposals ?? []), ...(data.candidates ?? []).map(candidateReview)];
+}
+
+function taskReviewButton(run, label = '查看任务复核') {
+  return run?.reviewId ? `<button type="button" class="button small" data-review="${escape(run.reviewId)}" data-task="${escape(run.taskId)}">${label}${icon('right')}</button>` : '';
+}
+
+export function reviews(data, filter, agent) {
   const proposals = reviewRecords(data);
   const visible = proposals.filter(item => filter === 'all' || (item.status ?? 'pending') === 'pending');
-  return `<div class="switcher" aria-label="复核状态">
+  const active = agent.review?.item;
+  return `${agent.run?.reviewId ? `<section class="card detail-card"><div class="review-heading"><h2>当前会话复核</h2>${active ? statusTag(active.status) : ''}</div>
+      ${active ? `<p>${escape(active.term)} → ${escape(active.concept)}</p>` : ''}<div class="card-actions">${taskReviewButton(agent.run)}</div></section>` : ''}
+    <div class="switcher" aria-label="复核状态">
       <button class="button small" type="button" data-review-filter="pending" aria-pressed="${filter === 'pending'}">待复核</button>
       <button class="button small" type="button" data-review-filter="all" aria-pressed="${filter === 'all'}">全部</button>
     </div>
@@ -320,17 +330,18 @@ function agentEvents(events) {
 
 export function agentOutput(state) {
   if (state.pending) return '<p class="loading inline">正在等待 Nexent Agent 返回结果…</p>';
-  if (state.error) return `<p class="alert" role="alert">${escape(state.error)}</p>`;
   const run = state.run;
+  const reviewAction = run?.reviewId ? `<div class="card-actions">${taskReviewButton(run)}</div>` : '';
+  if (state.error) return `<p class="alert" role="alert">${escape(state.error)}</p>${reviewAction}`;
   if (!run) return '';
-  if (run.state === 'cancelled') return '<p class="alert" role="status">Agent 已停止。</p>';
-  if (run.state === 'interrupted' || run.state === 'conflict') return `<p class="alert" role="status">${escape(run.error || 'Agent 本轮已中断。')}</p>`;
+  if (run.state === 'cancelled') return `<p class="alert" role="status">Agent 已停止。</p>${reviewAction}`;
+  if (run.state === 'interrupted' || run.state === 'conflict') return `<p class="alert" role="status">${escape(run.error || 'Agent 本轮已中断。')}</p>${reviewAction}`;
   return `<section class="card detail-card form-stack">
     <div class="review-heading"><h2>运行结果</h2><span class="tag green">Nexent</span></div>
     ${run.answer ? `<div class="agent-answer">${escape(run.answer)}</div>` : '<p class="muted">Agent 本轮未返回文字答复。</p>'}
     ${run.taskId ? `<p class="muted">任务 <code>${escape(run.taskId)}</code>${run.conversationId != null ? ` · 会话 <code>${escape(run.conversationId)}</code>` : ''}</p>` : ''}
     ${agentEvents(run.events)}
-    ${run.reviewId ? `<div class="card-actions"><button type="button" class="button small" data-review="${escape(run.reviewId)}">查看待复核提案${icon('right')}</button></div>` : ''}
+    ${reviewAction}
   </section>`;
 }
 
@@ -383,21 +394,48 @@ export function evidenceDrawer(data, context) {
     ${previous}`, '原文证据');
 }
 
-export function reviewDrawer(proposal, data, session) {
-  const available = (proposal.status ?? 'pending') === 'pending';
+function effectiveDate(value) {
+  return value ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' }).format(new Date(value)) : '';
+}
+
+function successorForm(proposal, data) {
+  return `<details class="review-section"><summary>提交替代映射</summary>
+    <form id="successor-form" class="form-stack" data-id="${escape(proposal.id)}" data-case-id="${escape(data.case.id)}" data-as-of="${escape(data.asOf)}">
+      <label class="field"><span>原文术语</span><input name="term" value="${escape(proposal.term)}" readonly required></label>
+      <label class="field"><span>目标概念</span><input name="concept" maxlength="180" value="${escape(proposal.concept)}" required></label>
+      <label class="field"><span>替换理由</span><textarea name="rationale" maxlength="1500" required></textarea></label>
+      <label class="field"><span>支持证据编号（每行一个）</span><textarea name="evidenceIds" required>${escape(proposal.evidenceIds.join('\n'))}</textarea></label>
+      <label class="field"><span>反例证据编号（每行一个）</span><textarea name="counterEvidenceIds">${escape(proposal.counterEvidenceIds?.join('\n'))}</textarea></label>
+      ${proposal.affectedObservationIds?.map(id => `<input type="hidden" name="affectedObservationIds" value="${escape(id)}">`).join('') ?? ''}
+      <label class="field"><span>披露来源</span><select name="sourceId"><option value="">不限于单份原件</option>
+        ${data.documents.map(doc => `<option value="${escape(doc.id)}" ${doc.id === proposal.sourceId ? 'selected' : ''}>${escape(doc.title)}</option>`).join('')}</select></label>
+      <label class="field"><span>适用起始日</span><input type="date" name="effectiveFrom" value="${escape(effectiveDate(proposal.effectiveFrom))}"></label>
+      <label class="field"><span>适用结束日（不含当天）</span><input type="date" name="effectiveTo" value="${escape(effectiveDate(proposal.effectiveTo))}"></label>
+      <div class="card-actions"><button class="button primary" type="submit">提交提案</button></div>
+      <p id="successor-error" class="alert" role="alert" hidden></p>
+    </form></details>`;
+}
+
+export function reviewDrawer(proposal, data, scope, stale) {
+  const available = !stale && (proposal.status ?? 'pending') === 'pending';
   const isCandidate = proposal.type === 'candidate';
   const affected = proposal.affectedObservationIds ?? [];
   const reviewer = proposal.reviewer ? `<section class="review-section"><h3>签核记录</h3><p>${escape(proposal.reviewer)} ${escape(displayDate(proposal.reviewedAt))}</p>${proposal.reason ? `<p>${escape(proposal.reason)}</p>` : ''}</section>` : '';
   return drawerFrame(proposal.term, `<div class="review-pane">
     <div class="review-heading"><p class="drawer-meta">${escape(data.case.company)} · ${escape(displayPeriod(data.case.period))} · ${escape(displayDate(data.asOf))}</p>${statusTag(proposal.status ?? 'pending')}</div>
     <section class="review-section"><h3>${isCandidate ? '候选金额' : '拟采用口径'}</h3><p>${escape(proposal.concept)}</p><p>${escape(proposal.rationale)}</p></section>
+    ${proposal.supersedes || proposal.sourceId || proposal.effectiveFrom || proposal.effectiveTo ? `<section class="review-section"><h3>映射适用范围</h3>
+      ${proposal.supersedes ? `<p>替换映射 ${escape(proposal.supersedes)}</p>` : ''}
+      ${proposal.sourceId ? `<p>${escape(data.documents.find(doc => doc.id === proposal.sourceId)?.title ?? proposal.sourceId)}</p>` : ''}
+      ${proposal.effectiveFrom ? `<p>自 ${escape(effectiveDate(proposal.effectiveFrom))} 起</p>` : ''}
+      ${proposal.effectiveTo ? `<p>至 ${escape(effectiveDate(proposal.effectiveTo))}（不含当天）</p>` : ''}</section>` : ''}
     <section class="review-section"><h3>支持证据</h3><div class="evidence-links">${evidenceLinks(proposal.evidenceIds) || '<span class="muted">待补证</span>'}</div></section>
     ${proposal.counterEvidenceIds?.length ? `<section class="review-section"><h3>反例</h3><div class="evidence-links">${evidenceLinks(proposal.counterEvidenceIds)}</div></section>` : ''}
     ${affected.length ? `<section class="review-section"><h3>受影响分项</h3><p>${[...new Set(affected.map(id => itemName(data.result.items.find(item => item.observationIds?.includes(id))?.metric ?? proposal.concept)))].map(escape).join('、')}</p></section>` : ''}
     ${!isCandidate ? `<div id="assessment-output" aria-live="polite">${proposal.assessment ? assessmentOutput(proposal.assessment) : ''}</div>` : ''}
     ${reviewer}
-    ${available ? `<form id="review-form" class="card-actions" data-id="${escape(proposal.id)}" data-type="${isCandidate ? 'candidate' : 'mapping'}">
-      ${session?.authenticated === false ? '<label class="field"><span>审阅密钥</span><input type="password" name="secret" autocomplete="current-password" required></label>' : ''}
+    ${stale ? '<p class="muted">该提案已有新修订。请在新修订所在的复核范围继续。</p>' : ''}
+    ${available ? `<form id="review-form" class="card-actions" data-id="${escape(proposal.id)}" data-type="${isCandidate ? 'candidate' : 'mapping'}" data-case-id="${escape(scope.caseId)}" data-as-of="${escape(scope.asOf)}" data-task-id="${escape(scope.taskId)}">
       <label class="field"><span>决定理由</span><textarea name="reason" maxlength="2000" required></textarea></label>
       ${!isCandidate ? '<button class="button" type="button" data-action="assess-review">评估影响</button>' : ''}
       <button class="button primary" type="submit" name="decision" value="accept">批准</button>
@@ -405,6 +443,7 @@ export function reviewDrawer(proposal, data, session) {
       <button class="button" type="submit" name="decision" value="request-evidence">要求补证</button>
       <p id="review-error" class="alert" role="alert" hidden></p>
     </form>` : ''}
+    ${!stale && !isCandidate && proposal.status === 'accepted' ? successorForm(proposal, data) : ''}
   </div>`, '人工复核');
 }
 

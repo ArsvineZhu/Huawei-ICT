@@ -1,6 +1,6 @@
 diff --git a/crates/nexus-service/Cargo.lock b/crates/nexus-service/Cargo.lock
 new file mode 100644
-index 00000000..5e56ff2e
+index 0000000000000000000000000000000000000000..5e56ff2e52c46347e6ebcbc188edc1017ef9e970
 --- /dev/null
 +++ b/crates/nexus-service/Cargo.lock
 @@ -0,0 +1,1397 @@
@@ -1403,7 +1403,7 @@ index 00000000..5e56ff2e
 +checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
 diff --git a/crates/nexus-service/Cargo.toml b/crates/nexus-service/Cargo.toml
 new file mode 100644
-index 00000000..6b6587cd
+index 0000000000000000000000000000000000000000..6b6587cd717a895b86af2f1ed82af803686fc628
 --- /dev/null
 +++ b/crates/nexus-service/Cargo.toml
 @@ -0,0 +1,18 @@
@@ -1427,7 +1427,7 @@ index 00000000..6b6587cd
 +tower = { version = "0.5", features = ["util"] }
 diff --git a/crates/nexus-service/src/dto.rs b/crates/nexus-service/src/dto.rs
 new file mode 100644
-index 00000000..0a171a67
+index 0000000000000000000000000000000000000000..0a171a676452291a02283149395cdbca619df714
 --- /dev/null
 +++ b/crates/nexus-service/src/dto.rs
 @@ -0,0 +1,159 @@
@@ -1592,7 +1592,7 @@ index 00000000..0a171a67
 +}
 diff --git a/crates/nexus-service/src/evaluate.rs b/crates/nexus-service/src/evaluate.rs
 new file mode 100644
-index 00000000..88217a86
+index 0000000000000000000000000000000000000000..88217a869bcbe6bab484d623070107e9471f3863
 --- /dev/null
 +++ b/crates/nexus-service/src/evaluate.rs
 @@ -0,0 +1,98 @@
@@ -1696,7 +1696,7 @@ index 00000000..88217a86
 +}
 diff --git a/crates/nexus-service/src/lib.rs b/crates/nexus-service/src/lib.rs
 new file mode 100644
-index 00000000..607ef877
+index 0000000000000000000000000000000000000000..607ef877dfdb1da5b80dd3003833682a44a09438
 --- /dev/null
 +++ b/crates/nexus-service/src/lib.rs
 @@ -0,0 +1,202 @@
@@ -1904,7 +1904,7 @@ index 00000000..607ef877
 +}
 diff --git a/crates/nexus-service/src/main.rs b/crates/nexus-service/src/main.rs
 new file mode 100644
-index 00000000..de8f80f0
+index 0000000000000000000000000000000000000000..de8f80f09fe063327f3505cccbd56cb7e690aee8
 --- /dev/null
 +++ b/crates/nexus-service/src/main.rs
 @@ -0,0 +1,64 @@
@@ -1974,7 +1974,7 @@ index 00000000..de8f80f0
 +}
 diff --git a/crates/nexus-service/src/observe.rs b/crates/nexus-service/src/observe.rs
 new file mode 100644
-index 00000000..bc0babeb
+index 0000000000000000000000000000000000000000..bc0babeb96029d0ae8fa79b66971ebad1999a1b3
 --- /dev/null
 +++ b/crates/nexus-service/src/observe.rs
 @@ -0,0 +1,90 @@
@@ -2070,7 +2070,7 @@ index 00000000..bc0babeb
 +}
 diff --git a/crates/nexus-service/src/snapshots.rs b/crates/nexus-service/src/snapshots.rs
 new file mode 100644
-index 00000000..6346466f
+index 0000000000000000000000000000000000000000..6346466f83b37a726e8bfa30f7528d77cb87d426
 --- /dev/null
 +++ b/crates/nexus-service/src/snapshots.rs
 @@ -0,0 +1,182 @@
@@ -2258,7 +2258,7 @@ index 00000000..6346466f
 +}
 diff --git a/crates/nexus-service/tests/host_roundtrip.rs b/crates/nexus-service/tests/host_roundtrip.rs
 new file mode 100644
-index 00000000..92226a45
+index 0000000000000000000000000000000000000000..92226a457bab9323bda63580f2e4ebac5d8f9885
 --- /dev/null
 +++ b/crates/nexus-service/tests/host_roundtrip.rs
 @@ -0,0 +1,253 @@
@@ -2517,7 +2517,7 @@ index 00000000..92226a45
 +}
 diff --git a/packages/knowledge/LICENSE b/packages/knowledge/LICENSE
 new file mode 100644
-index 00000000..d6456956
+index 0000000000000000000000000000000000000000..d645695673349e3947e8e5ae42332d0ac3164cd7
 --- /dev/null
 +++ b/packages/knowledge/LICENSE
 @@ -0,0 +1,202 @@
@@ -2725,7 +2725,7 @@ index 00000000..d6456956
 +   limitations under the License.
 diff --git a/packages/knowledge/package.json b/packages/knowledge/package.json
 new file mode 100644
-index 00000000..704d1198
+index 0000000000000000000000000000000000000000..704d119834c0a7f46da812fb9d8b312fe536e6ba
 --- /dev/null
 +++ b/packages/knowledge/package.json
 @@ -0,0 +1,29 @@
@@ -2760,11 +2760,11 @@ index 00000000..704d1198
 +}
 diff --git a/packages/knowledge/src/contracts.ts b/packages/knowledge/src/contracts.ts
 new file mode 100644
-index 00000000..3c1fd133
+index 0000000000000000000000000000000000000000..40cdcaaad81344cac35fbabbbe0730f6231c0b44
 --- /dev/null
 +++ b/packages/knowledge/src/contracts.ts
-@@ -0,0 +1,131 @@
-+import type { ArtifactRef, CommitPoint, Selection } from "@themelios/core";
+@@ -0,0 +1,142 @@
++import type { ArtifactRef, CommitPoint, Json, Selection } from "@themelios/core";
 +
 +export type ObservationStatus = "known" | "missing" | "partial" | "conflict" | "unreadable";
 +export type Decision = "accept" | "reject" | "request-evidence";
@@ -2778,6 +2778,8 @@ index 00000000..3c1fd133
 +  description: string;
 +}
 +
++export type SourceOrigin = { kind: "independent" } | { kind: "unknown" } | { kind: "derived"; parents: string[] };
++
 +export interface Disclosure {
 +  id: string;
 +  caseId: string;
@@ -2789,6 +2791,8 @@ index 00000000..3c1fd133
 +  documentKey?: string;
 +  supersedes?: string;
 +  supplements?: string;
++  /** Provenance attested at registration. Derived parents use same-case disclosure IDs. */
++  sourceOrigin?: SourceOrigin;
 +  period?: string;
 +}
 +
@@ -2803,6 +2807,7 @@ index 00000000..3c1fd133
 +  region?: [number, number, number, number] | null;
 +  locator?: string;
 +  granularity?: "cell" | "region" | "page";
++  attributes?: Json;
 +}
 +
 +export interface Observation {
@@ -2867,6 +2872,12 @@ index 00000000..3c1fd133
 +  selection: Selection;
 +}
 +
++export interface CandidateEvidenceContext<O extends Observation> {
++  valueEvidenceId?: string;
++  evidence: { evidence: Evidence; document: Document }[];
++  superseded?: O;
++}
++
 +export interface ParseInput<O extends Observation = Observation> {
 +  parserId: string;
 +  bytes?: Uint8Array;
@@ -2897,10 +2908,10 @@ index 00000000..3c1fd133
 +}
 diff --git a/packages/knowledge/src/documents.ts b/packages/knowledge/src/documents.ts
 new file mode 100644
-index 00000000..6151d891
+index 0000000000000000000000000000000000000000..2b2e868f39a2720242dfb6d52973ce7291cd5314
 --- /dev/null
 +++ b/packages/knowledge/src/documents.ts
-@@ -0,0 +1,197 @@
+@@ -0,0 +1,198 @@
 +import type { ApplicationContext, ApplicationSettings } from "@themelios/application";
 +import type { ArtifactRef } from "@themelios/core";
 +import type { Database } from "@themelios/storage";
@@ -2955,8 +2966,9 @@ index 00000000..6151d891
 +      if (!entry.locator) throw new KnowledgeError(`证据 ${entry.id} 缺少解析定位`);
 +      const node = atPointer(original, entry.locator) as Partial<EvidenceInput> | null;
 +      if (!node || node.id !== entry.id || node.page !== entry.page || node.quote !== entry.quote
-+        || encode(node.region ?? null) !== encode(entry.region ?? null)) {
-+        throw new KnowledgeError(`证据 ${entry.id} 的页、引文或坐标与解析定位不符`);
++        || encode(node.region ?? null) !== encode(entry.region ?? null)
++        || encode(node.attributes ?? null) !== encode(entry.attributes ?? null)) {
++        throw new KnowledgeError(`证据 ${entry.id} 的页、引文、坐标或属性与解析定位不符`);
 +      }
 +      return resolved(entry, entry.locator);
 +    });
@@ -3100,7 +3112,7 @@ index 00000000..6151d891
 +}
 diff --git a/packages/knowledge/src/index.ts b/packages/knowledge/src/index.ts
 new file mode 100644
-index 00000000..ab88986f
+index 0000000000000000000000000000000000000000..ab88986fcc31738971fdbf863c67ea6283efbeaf
 --- /dev/null
 +++ b/packages/knowledge/src/index.ts
 @@ -0,0 +1,99 @@
@@ -3205,7 +3217,7 @@ index 00000000..ab88986f
 +export type Knowledge<O extends Observation = Observation> = ReturnType<typeof openKnowledge<ApplicationSettings, O>>;
 diff --git a/packages/knowledge/src/schema.ts b/packages/knowledge/src/schema.ts
 new file mode 100644
-index 00000000..3d4ef9e8
+index 0000000000000000000000000000000000000000..3d4ef9e81045724045c5cc9622480275e5f2a707
 --- /dev/null
 +++ b/packages/knowledge/src/schema.ts
 @@ -0,0 +1,134 @@
@@ -3345,15 +3357,15 @@ index 00000000..3d4ef9e8
 +`;
 diff --git a/packages/knowledge/src/search/hybrid.ts b/packages/knowledge/src/search/hybrid.ts
 new file mode 100644
-index 00000000..a94c5997
+index 0000000000000000000000000000000000000000..45c8e8b9752f0a3b2eb32a8c68b28f9f54e82894
 --- /dev/null
 +++ b/packages/knowledge/src/search/hybrid.ts
-@@ -0,0 +1,193 @@
+@@ -0,0 +1,198 @@
 +import type { ApplicationContext, ApplicationSettings } from "@themelios/application";
 +import { randomUUID } from "node:crypto";
 +import type { Observation } from "../contracts.js";
 +import type { HybridRank, KnowledgeSnapshot, LexicalSearch } from "../index.js";
-+import { hash, type SearchQuery } from "../store.js";
++import { documentSourceOrigin, hash, type SearchQuery } from "../store.js";
 +import { createNexusClient, NexusHttpError, type CandidateDTO, type SnapshotDTO } from "./nexus-client.js";
 +
 +export interface NexusSearchOptions {
@@ -3450,11 +3462,16 @@ index 00000000..a94c5997
 +    const sources = new Map<string, SnapshotDTO["sources"][number]>();
 +    for (const document of input.documents) {
 +      const id = numericId("source", document.sourceRef);
-+      const parents = [document.supersedes, document.supplements].flatMap((parent) => {
-+        const root = parent ? documents.get(parent) : undefined;
-+        return root ? [numericId("source", root.sourceRef)] : [];
-+      });
-+      sources.set(id, { id, origin: parents.length ? { kind: "derived", parents: [...new Set(parents)] } : { kind: "unknown" }, paths: [] });
++      const origin = documentSourceOrigin(document);
++      if (origin.kind !== "derived") {
++        sources.set(id, { id, origin, paths: [] });
++        continue;
++      }
++      const parents = origin.parents.map((parent) => documents.get(parent));
++      const visible = parents.every((parent) => parent !== undefined);
++      sources.set(id, { id, origin: visible
++        ? { kind: "derived", parents: [...new Set(parents.map((parent) => numericId("source", parent.sourceRef)))] }
++        : { kind: "unknown" }, paths: [] });
 +    }
 +    const links = new Map<string, SnapshotDTO["relations"][number]>();
 +    const candidates = input.evidence.map((entry, index) => {
@@ -3544,7 +3561,7 @@ index 00000000..a94c5997
 +}
 diff --git a/packages/knowledge/src/search/nexus-client.ts b/packages/knowledge/src/search/nexus-client.ts
 new file mode 100644
-index 00000000..b45a3a86
+index 0000000000000000000000000000000000000000..b45a3a864b5441f95a1e49ed3d4edfa3119e7d06
 --- /dev/null
 +++ b/packages/knowledge/src/search/nexus-client.ts
 @@ -0,0 +1,135 @@
@@ -3685,15 +3702,16 @@ index 00000000..b45a3a86
 +export type NexusClient = ReturnType<typeof createNexusClient>;
 diff --git a/packages/knowledge/src/store.ts b/packages/knowledge/src/store.ts
 new file mode 100644
-index 00000000..b996ad7d
+index 0000000000000000000000000000000000000000..3a67a553f5d8e49566fafe93067010ccbfcf07cf
 --- /dev/null
 +++ b/packages/knowledge/src/store.ts
-@@ -0,0 +1,987 @@
+@@ -0,0 +1,1006 @@
 +import type { ArtifactRef, CommitPoint } from "@themelios/core";
 +import type { ReadSql } from "@themelios/storage";
 +import { createHash, randomUUID } from "node:crypto";
 +import type {
-+  CaseInfo, Corpus, Decision, Disclosure, Document, Evidence, EvidenceInput, MappingProposal, Observation,
++  CandidateEvidenceContext, CaseInfo, Corpus, Decision, Disclosure, Document, Evidence, EvidenceInput,
++  MappingProposal, Observation,
 +} from "./contracts.js";
 +
 +export interface SnapshotQuery {
@@ -3774,6 +3792,7 @@ index 00000000..b996ad7d
 +export interface StoreOptions<O extends Observation> {
 +  concepts?: Readonly<Record<string, string>>;
 +  validateObservation?: (observation: O) => void;
++  validateCandidate?: (observation: O, context: CandidateEvidenceContext<O>) => void;
 +  evaluateMapping?: (proposal: MappingProposal, observations: O[], asOf: string) => MappingDomainResult | undefined;
 +}
 +
@@ -3822,6 +3841,12 @@ index 00000000..b996ad7d
 +  });
 +}
 +
++export function documentSourceOrigin(document: Disclosure): NonNullable<Disclosure["sourceOrigin"]> {
++  if (document.sourceOrigin) return document.sourceOrigin;
++  const parents = [...new Set([document.supersedes, document.supplements].filter(hasText))];
++  return parents.length ? { kind: "derived", parents } : { kind: "unknown" };
++}
++
 +export function sourceRoots(document: Document, find: (id: string) => Document | null | undefined) {
 +  const roots = new Set<ArtifactRef>();
 +  const visited = new Set<string>();
@@ -3830,10 +3855,11 @@ index 00000000..b996ad7d
 +    const item = pending.pop()!;
 +    if (visited.has(item.id)) continue;
 +    visited.add(item.id);
-+    const parents = [item.supersedes, item.supplements].flatMap((id) => {
-+      const parent = id ? find(id) : null;
++    const origin = documentSourceOrigin(item);
++    const parents = origin.kind === "derived" ? origin.parents.flatMap((id) => {
++      const parent = find(id);
 +      return parent ? [parent] : [];
-+    });
++    }) : [];
 +    if (parents.length) pending.push(...parents);
 +    else roots.add(item.sourceRef);
 +  }
@@ -3958,8 +3984,18 @@ index 00000000..b996ad7d
 +
 +  saveDocument(entry: Disclosure, sourceRef: ArtifactRef, sha256: string, documentKey: string): Document {
 +    this.caseInfo(entry.caseId);
-+    this.validateLineage([entry], (id) => this.document(id),
-+      (item) => [item.supersedes, item.supplements],
++    const origin = documentSourceOrigin(entry);
++    if (origin.kind === "derived" && (!Array.isArray(origin.parents) || !origin.parents.length || !origin.parents.every(hasText))) {
++      throw new KnowledgeError("派生来源须提供原始披露编号");
++    }
++    if (origin.kind !== "independent" && origin.kind !== "unknown" && origin.kind !== "derived") {
++      throw new KnowledgeError("材料来源关系无效");
++    }
++    this.validateLineage([entry], (id) => this.document(id), (item) => {
++      const itemOrigin = documentSourceOrigin(item);
++      const parents = itemOrigin.kind === "derived" ? itemOrigin.parents : [];
++      return [...new Set([item.supersedes, item.supplements, ...parents])];
++    },
 +      (item, parent) => item.caseId === parent.caseId && fromDate(item.publishedAt) >= fromDate(parent.publishedAt));
 +    const document: Document = { ...entry, documentKey, sourceRef, sha256, commit: this.cut.toString() };
 +    this.sql.query("INSERT INTO k_document VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
@@ -4210,15 +4246,7 @@ index 00000000..b996ad7d
 +      if (encode(prior) === encode(content)) return previous;
 +      throw new KnowledgeError("该候选观测编号已被使用", 409);
 +    }
-+    this.validateObservation(entry);
-+    const previousFact = entry.supersedes ? this.observation(entry.supersedes) : null;
-+    if (entry.supersedes && (!previousFact || !this.validObservationVersion(entry, previousFact))) {
-+      throw new KnowledgeError("候选引用的前一版观测无效");
-+    }
-+    if ((entry.status === "known" && (!input.valueEvidenceId || !hasText(entry.sourceText)))
-+      || (input.valueEvidenceId && !entry.evidenceIds.includes(input.valueEvidenceId))) {
-+      throw new KnowledgeError("请为候选金额指定引文证据并保留金额原文");
-+    }
++    this.validateCandidate(entry, input.valueEvidenceId);
 +    if (this.observation(entry.id)) throw new KnowledgeError("该观测编号已被采用，请登记新版本", 409);
 +    this.sql.query("INSERT INTO k_candidate VALUES (?, ?, ?, ?, ?, ?, ?)")
 +      .run(id, entry.id, entry.caseId, input.valueEvidenceId ?? null, now, this.cut, encode({ ...content, submittedAt: now }));
@@ -4237,14 +4265,14 @@ index 00000000..b996ad7d
 +    }
 +    if (input.decision === "accept") {
 +      const entry = candidate.observation;
++      const evidence = this.validateCandidate(entry, candidate.valueEvidenceId);
 +      if (this.observation(entry.id)) throw new KnowledgeError("该观测已登记，请提交修订", 409);
 +      if (entry.supersedes && this.sql.query("SELECT id FROM k_observation WHERE supersedes = ? LIMIT 1").get(entry.supersedes)) {
 +        throw new KnowledgeError("原观测已有更新版本，请重新提交依据", 409);
 +      }
-+      if (fromDate(entry.effectiveAt) > now || entry.evidenceIds.some((id) => {
-+        const cited = this.getEvidence(id);
-+        return !cited || fromDate(cited.document.publishedAt) > now;
-+      })) throw new KnowledgeError("请在引用披露发布后采用该观测", 409);
++      if (fromDate(entry.effectiveAt) > now || evidence.some(({ document }) => fromDate(document.publishedAt) > now)) {
++        throw new KnowledgeError("请在引用披露发布后采用该观测", 409);
++      }
 +      this.saveObservation(entry);
 +    }
 +    this.sql.query("INSERT INTO k_candidate_decision VALUES (?, ?, ?, ?, ?, ?)")
@@ -4325,19 +4353,11 @@ index 00000000..b996ad7d
 +    const caseProposals = this.proposalsAt(input.caseId, cutoff);
 +
 +    if (input.sourceId) {
-+      const source = this.document(input.sourceId);
-+      if (!source || source.caseId !== input.caseId) throw new KnowledgeError("未找到该案例的披露来源", 404);
-+      const related = [source.id];
-+      while (related.length > 0) {
-+        const id = related.pop()!;
-+        if (sourceIds.has(id)) continue;
-+        sourceIds.add(id);
-+        const document = this.document(id);
-+        if (document?.supersedes) related.push(document.supersedes);
-+        if (document?.supplements) related.push(document.supplements);
-+      }
++      const source = data.documents.find(item => item.id === input.sourceId);
++      if (!source) throw new KnowledgeError("未找到该知识时点的披露来源", 404);
++      sourceIds.add(source.id);
 +      for (const entry of data.evidence) {
-+        if (sourceIds.has(entry.documentId)) {
++        if (entry.documentId === source.id) {
 +          sourceEvidenceIds.add(entry.id);
 +          evidenceIds.add(entry.id);
 +        }
@@ -4370,7 +4390,7 @@ index 00000000..b996ad7d
 +      }
 +    }
 +    return {
-+      caseId: input.caseId, asOf, validAt, sourceIds: unique([...sourceIds]),
++      caseId: input.caseId, asOf, validAt, at: this.cut.toString(), sourceIds: unique([...sourceIds]),
 +      evidenceIds: unique([...evidenceIds]), observationIds: unique([...observationIds]),
 +      proposalIds: unique([...proposalIds]), metrics: unique(selected.map((item) => item.metric)),
 +    };
@@ -4411,11 +4431,27 @@ index 00000000..b996ad7d
 +    if (entry.status === "known" && (entry.evidenceIds.length === 0 || !hasText(entry.value) || !entry.unit || !hasText(entry.measurement))) {
 +      throw new KnowledgeError(`已知观测 ${entry.id} 缺少金额、单位、计量口径或原文证据`);
 +    }
-+    for (const evidenceId of entry.evidenceIds) {
-+      if (this.getEvidence(evidenceId)?.evidence.caseId !== entry.caseId) {
++    return entry.evidenceIds.map((evidenceId) => {
++      const cited = this.getEvidence(evidenceId);
++      if (!cited || cited.evidence.caseId !== entry.caseId) {
 +        throw new KnowledgeError(`观测 ${entry.id} 引用了该案例以外的证据`);
 +      }
++      return cited;
++    });
++  }
++
++  private validateCandidate(entry: O, valueEvidenceId?: string) {
++    const evidence = this.validateObservation(entry);
++    const superseded = entry.supersedes ? this.observation(entry.supersedes) : null;
++    if (entry.supersedes && (!superseded || !this.validObservationVersion(entry, superseded) || !hasText(entry.reason))) {
++      throw new KnowledgeError("请指定有效的原观测并填写修订理由");
 +    }
++    if ((entry.status === "known" && (!valueEvidenceId || !hasText(entry.sourceText)))
++      || (valueEvidenceId && !entry.evidenceIds.includes(valueEvidenceId))) {
++      throw new KnowledgeError("请为候选金额指定引文证据并保留金额原文");
++    }
++    this.options.validateCandidate?.(entry, { valueEvidenceId, evidence, superseded: superseded ?? undefined });
++    return evidence;
 +  }
 +
 +  private saveObservation(entry: O) {
@@ -4678,7 +4714,7 @@ index 00000000..b996ad7d
 +}
 diff --git a/packages/knowledge/tsconfig.json b/packages/knowledge/tsconfig.json
 new file mode 100644
-index 00000000..dfc5de7a
+index 0000000000000000000000000000000000000000..dfc5de7aafed1306190bddbe02f78933017a63cf
 --- /dev/null
 +++ b/packages/knowledge/tsconfig.json
 @@ -0,0 +1,12 @@

@@ -1,4 +1,5 @@
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { artifactRefSchema, commitPointSchema, selectionSchema } from "@themelios/core";
 import { strict as assert } from "node:assert";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -15,10 +16,14 @@ const financeReview = z.object({
 });
 const savedReview = financeReview.extend({
   id: z.string(),
-  resultRef: z.string(),
+  resultRef: artifactRefSchema,
   asOf: z.string(),
+  at: commitPointSchema,
+  snapshotId: z.string().min(1),
+  sources: z.array(selectionSchema).min(2),
   supersedesResultId: z.string().nullable(),
 });
+const notFound = z.object({ error: z.object({ code: z.string(), details: z.object({ status: z.literal(404) }) }) });
 const comparison = z.object({ changes: z.array(z.object({
   metric: z.string(), before: status, after: status,
 })) });
@@ -52,7 +57,7 @@ try {
       assert.equal((await fetch(url, { headers: { Authorization: `Bearer ${crypto.randomUUID()}` } })).status, 401);
       await client.connect(transport);
       const names = (await client.listTools()).tools.map((tool) => tool.name);
-      for (const name of ["evidence_search", "evidence_get", "finance_review", "finance_recompute", "revision_preview"]) {
+      for (const name of ["evidence_search", "evidence_get", "finance_review", "finance_recompute", "revision_preview", "knowledge_impact"]) {
         assert.ok(names.includes(name), `Missing remote tool ${name}`);
       }
 
@@ -90,6 +95,7 @@ try {
         name: "evidence_get", arguments: { runContextId: before.runContextId, evidenceId: "y-a-q" },
       });
       assert.equal(unavailable.isError, true);
+      assert.equal(notFound.parse(unavailable.structuredContent).error.code, "ict.evidence_not_found");
       const forbidden = await client.callTool({ name: "finance_review", arguments: { runContextId: crypto.randomUUID() } });
       assert.equal(forbidden.isError, true);
 
@@ -111,6 +117,28 @@ try {
       assert.equal(originalRecord?.asOf, "2024-03-30");
       assert.equal(originalRecord?.items.find(({ metric }) => metric === "A")?.status, "missing");
       assert.equal(updatedRecord?.items.find(({ metric }) => metric === "A")?.status, "partial");
+      assert.deepEqual(savedReview.parse(updatedRecord), updated.data);
+      const locator = app.getEvidence("y-a-q", { caseId: "yonyou-2023", asOf: updated.data.asOf, at: updated.data.at }).evidence;
+      assert.ok(updated.data.sources.some(source => source.ref === locator.selection.ref &&
+        source.range?.kind === "pages" && source.range.start === locator.page));
+      assert.ok(updated.data.sources.some(source => source.ref === locator.parseRef &&
+        source.range?.kind === "json" && source.range.pointer === locator.locator));
+      for (const { data } of [original, updated]) {
+        const replayed = await app.replayResult(data.id);
+        assert.deepEqual(savedReview.parse(JSON.parse(JSON.stringify(replayed))), data);
+      }
+
+      const sourceId = "yonyou-inquiry-2023";
+      const impact = await call(after, "knowledge_impact", z.object({
+        sourceIds: z.array(z.string()), observationIds: z.array(z.string()), metrics: z.array(z.string()),
+        resultIds: z.array(z.string()),
+      }), { sourceId });
+      assert.deepEqual(impact.data, {
+        sourceIds: [sourceId], observationIds: ["y-A-q"], metrics: ["A"], resultIds: [updated.data.id],
+      });
+      const future = await client.callTool({ name: "knowledge_impact", arguments: { runContextId: before.runContextId, sourceId } });
+      assert.equal(future.isError, true);
+      assert.equal(notFound.parse(future.structuredContent).error.code, "ict.knowledge_rejected");
 
       const preview = await call(after, "revision_preview", comparison, { before: "2024-03-30" });
       const change = preview.data.changes.find(({ metric }) => metric === "A");

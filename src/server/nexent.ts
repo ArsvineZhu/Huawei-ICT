@@ -44,7 +44,8 @@ export class Nexent {
   async run(input: AgentInput) {
     if (!this.configured) throw new AppError(503, "NEXENT_NOT_CONFIGURED", "当前工作台尚未接入 Nexent 北向 API。");
     const previous = input.taskId && this.storage.task(input.taskId);
-    if (input.taskId && (!previous || previous.caseId !== input.caseId || previous.asOf > input.asOf)) {
+    if (input.taskId && (!previous || previous.caseId !== input.caseId || previous.asOf > input.asOf
+      || (input.at !== undefined && (previous.at === undefined || BigInt(previous.at) > BigInt(input.at))))) {
       throw new AppError(404, "TASK_NOT_FOUND", "当前案例与知识日期下找不到该会话。");
     }
     if (previous && previous.state === "running") throw new AppError(409, "AGENT_BUSY", "当前会话还有一轮正在运行。");
@@ -53,7 +54,9 @@ export class Nexent {
     if (input.newTaskId) {
       const registered = this.storage.task(input.newTaskId);
       if (registered) {
-        if (registered.caseId !== input.caseId || registered.asOf !== input.asOf) throw new AppError(409, "TASK_ID_USED", "该会话编号已被使用。");
+        if (registered.caseId !== input.caseId || registered.asOf !== input.asOf || registered.at !== input.at) {
+          throw new AppError(409, "TASK_ID_USED", "该会话编号已被使用。");
+        }
         return this.publicTask(registered);
       }
     }
@@ -61,7 +64,7 @@ export class Nexent {
     const runContextId = crypto.randomUUID();
     const turnId = crypto.randomUUID();
     const task: AgentTask = this.storage.writeTask({
-      id: previous ? previous.id : input.newTaskId ?? crypto.randomUUID(), caseId: input.caseId, asOf: input.asOf,
+      id: previous ? previous.id : input.newTaskId ?? crypto.randomUUID(), caseId: input.caseId, asOf: input.asOf, at: input.at,
       state: "running", turns: previous ? previous.turns + 1 : 1,
       conversationId: previous ? previous.conversationId : undefined,
       events: [], runContextId, turnId,
@@ -77,7 +80,7 @@ export class Nexent {
           "X-Request-Id": turnId, "Idempotency-Key": turnId },
         body: JSON.stringify({
           agent_name: this.agentName, query: input.query, conversation_id: task.conversationId,
-          metadata: { runContextId, caseId: task.caseId, asOf: task.asOf, taskId: task.id },
+          metadata: { runContextId, caseId: task.caseId, asOf: task.asOf, at: task.at, taskId: task.id },
           meta_data: { application: "mingzheng", task_id: task.id }, final_answer_mode: "complete",
         }),
       });
@@ -90,7 +93,7 @@ export class Nexent {
       }
       const headerId = Number(remote.headers.get("conversation_id"));
       if (Number.isSafeInteger(headerId) && headerId > 0) task.conversationId = headerId;
-      this.storage.writeTask(task);
+      this.update(task);
       for await (const event of events(remote.body)) {
         if (event.type === "conversation_created") {
           const content = event.content as { conversation_id?: number } | undefined;
@@ -141,8 +144,8 @@ export class Nexent {
 
   publicTask(task: AgentTask) {
     const reviewId = task.reviewId ?? this.storage.task(task.id)?.reviewId;
-    const { id, asOf, caseId, state, turns, conversationId, answer, events, error } = task;
-    return { taskId: id, caseId, asOf, state, turns, conversationId, answer, events, reviewId, error };
+    const { id, asOf, at, caseId, state, turns, conversationId, answer, events, error } = task;
+    return { taskId: id, caseId, asOf, at, state, turns, conversationId, answer, events, reviewId, error };
   }
 
   async cancel(id: string) {

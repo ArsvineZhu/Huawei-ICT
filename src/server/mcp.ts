@@ -1,4 +1,5 @@
 import { appError, jsonSchema, type Json } from "@themelios/core";
+import { KnowledgeError } from "@nous/knowledge";
 import { defineOperation, standardPermission } from "@themelios/runtime/operations";
 import { createSecrets } from "@themelios/runtime/secrets";
 import { createHttpHandler, type TransportPolicy } from "@themelios/transports";
@@ -6,7 +7,7 @@ import { z } from "zod";
 import { metricLabels } from "../finance/indicators";
 import { root, type Application } from "./application";
 import { AppError, type AgentTask } from "./storage";
-import { candidateObservationInput, date, id, proposalInput } from "./schema";
+import { candidateObservationInput, date, id, proposalInput, validateProposalReferences } from "./schema";
 
 const responseLimit = 16 * 1024;
 const context = z.object({ runContextId: z.uuid().describe("工作台会话元数据中的运行句柄") });
@@ -34,6 +35,7 @@ export function createMcpHandler(app: Application) {
           return payload;
         } catch (error) {
           if (error instanceof AppError) throw appError("ict." + error.code.toLowerCase(), { details: { message: error.message, status: error.status } });
+          if (error instanceof KnowledgeError) throw appError("ict.knowledge_rejected", { details: { message: error.message, status: error.status } });
           throw error;
         }
       },
@@ -43,13 +45,14 @@ export function createMcpHandler(app: Application) {
   function proposal(task: AgentTask, proposalId: string) {
     const item = app.knowledge.proposals({ caseId: task.caseId }).find(p => p.id === proposalId);
     if (!item) throw new AppError(404, "PROPOSAL_NOT_FOUND", "当前案例中找不到该复核提案。");
+    validateProposalReferences(app, item, task);
     return item;
   }
 
   const operations = [
     scoped("evidence.search", "在案例、知识日期内检索披露证据。返回来源、物理页和实际检索路径。", {
       query: z.string().trim().min(1).max(250), limit: z.number().int().min(1).max(8).default(4),
-    }, ({ query, limit }, task) => app.knowledge.search({ query, limit, caseId: task.caseId, asOf: task.asOf })),
+    }, ({ query, limit }, task) => app.knowledge.search({ query, limit, caseId: task.caseId, asOf: task.asOf, at: task.at })),
     scoped("evidence.get", "按证据 ID 读取原文、来源版本、物理页和定位区域。", { evidenceId: id },
       ({ evidenceId }, task) => app.getEvidence(evidenceId, task)),
     scoped("fact.submit", "登记带明确计量口径和原文的候选观测，供人工审阅。", {
@@ -77,7 +80,7 @@ export function createMcpHandler(app: Application) {
     scoped("revision.preview", "比较当前知识日期和更早日期，返回新增披露及变化指标。", { before: date },
       async ({ before }, task) => {
         if (before >= task.asOf) throw new AppError(400, "DATE_ORDER", "请选择早于当前知识日期的对比日期。");
-        const { before: earlier, after: later, changes, impact, ...summary } = await app.difference(task.caseId, before, task.asOf);
+        const { before: earlier, after: later, changes, impact, ...summary } = await app.difference(task.caseId, before, task.asOf, task.at);
         const result = ({ asOf, knownSubtotal, adjustedProfit, missing }: typeof earlier) =>
           ({ asOf, knownSubtotal, adjustedProfit, missing });
         const item = ({ status, value, unit, evidenceIds, reason }: typeof earlier.items[number]) =>
@@ -88,8 +91,8 @@ export function createMcpHandler(app: Application) {
           impact: { documents: impact.documents, resultIds: impact.resultIds },
         };
       }),
-    scoped("ontology.propose", "提交术语映射提案，补证时沿用原提案 ID。", proposalInput.shape, (input, task) => {
-      for (const evidenceId of [...input.evidenceIds, ...(input.counterEvidenceIds ?? [])]) app.getEvidence(evidenceId, task);
+    scoped("ontology.propose", "提交术语映射提案。补证时沿用原提案 ID，替换已批准映射时传入 supersedes。", proposalInput.shape, (input, task) => {
+      validateProposalReferences(app, input, task);
       return app.knowledge.propose({ ...input, caseId: task.caseId });
     }, standardPermission.write),
     scoped("ontology.assess", "检查提案的支持证据、反例和受影响数据。", { proposalId: id },
@@ -101,7 +104,7 @@ export function createMcpHandler(app: Application) {
       const item = proposal(task, proposalId);
       if (item.status === "accepted" || item.status === "rejected") throw new AppError(409, "REVIEW_FINAL", "该提案已有正式决定。");
       app.storage.writeTask({ ...task, reviewId: item.id });
-      return { reviewId: item.id, state: item.status ?? "pending" };
+      return { reviewId: item.id, state: item.status };
     }, standardPermission.write),
   ];
   const permissions = [standardPermission.read, standardPermission.write];

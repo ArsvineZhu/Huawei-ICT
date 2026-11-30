@@ -1,6 +1,6 @@
 import { amount, displayDate, empty, escape, evidenceButton, evidenceLinks, icon, itemName, resultValue } from './ui.js';
 import {
-  agentOutput, agentView, assessmentOutput, caseControls, compareFrame, comparison, connection, drawerFrame,
+  agentOutput, agentView, assessmentOutput, candidateReview, caseControls, compareFrame, comparison, connection, drawerFrame,
   evidenceDrawer, graphDetail, graphView, navigation, navLink, overview, pageHeading, reviewDrawer, reviewRecords,
   reviews, toolbar,
 } from './views.js';
@@ -180,13 +180,13 @@ function render() {
       overview: () => overview(data),
       compare: () => compareFrame(data, state.compareRange),
       graph: () => '<section class="card detail-card"><h2>披露、证据与金额记录</h2><div id="graph-output" aria-live="polite"></div></section>',
-      reviews: () => reviews(data, state.reviewFilter),
+      reviews: () => reviews(data, state.reviewFilter, state.agent),
       agent: () => agentView(data, state.agent),
     };
     main.innerHTML = pageHeading(data, route.view) + caseControls(data, state.cases) + sections[route.view]();
     if (route.view === 'compare') void loadComparison(document.querySelector('#compare-form'));
     if (route.view === 'graph') void loadGraph();
-    if (route.view === 'agent') void restoreAgent();
+    if (route.view === 'agent' || route.view === 'reviews') void restoreAgent();
   }
   updateLinks();
 }
@@ -333,20 +333,30 @@ async function openEvidence(id, context, replace = false) {
   }
 }
 
-async function openReview(id) {
-  const proposal = reviewRecords(state.data).find(item => item.id === id);
-  if (!proposal) {
-    notify('该复核提案暂未纳入当前时点。');
-    return;
+async function openReview(id, scope, replace = false) {
+  const data = state.data;
+  const loading = drawerFrame('人工复核', '<p class="loading inline">正在读取复核资料…</p>');
+  const generation = replace ? ++drawerGeneration : openDrawer(loading);
+  if (replace) updateDrawer(loading, true);
+  try {
+    const record = await api(`/reviews/${encodeURIComponent(id)}`, { params: scope });
+    if (scope.taskId === state.agent.run?.taskId && id === state.agent.run?.reviewId) state.agent.review = record;
+    if (drawer.open && generation === drawerGeneration) {
+      const item = record.kind === 'candidate' ? candidateReview(record.item) : record.item;
+      updateDrawer(reviewDrawer(item, data, scope, record.stale), true);
+    }
+  } catch (error) {
+    if (drawer.open && generation === drawerGeneration) updateDrawer(drawerFrame('人工复核', `<p class="alert" role="alert">${escape(message(error))}</p>`), true);
   }
-  const generation = openDrawer(drawerFrame('人工复核', '<p class="loading inline">正在读取复核资料…</p>', '复核队列'));
-  const session = await api('/session').catch(() => null);
-  if (drawer.open && generation === drawerGeneration) updateDrawer(reviewDrawer(proposal, state.data, session), true);
 }
 
 function showError(target, error) {
   target.textContent = message(error);
   target.hidden = false;
+}
+
+function formReviewScope(form) {
+  return { caseId: form.dataset.caseId, asOf: form.dataset.asOf, taskId: form.dataset.taskId };
 }
 
 async function submitReview(form, submitter) {
@@ -363,10 +373,11 @@ async function submitReview(form, submitter) {
   try {
     if (fields.get('secret')) await api('/session', { body: { secret: fields.get('secret') } });
     const route = form.dataset.type === 'candidate' ? 'fact-candidates' : 'reviews';
-    await api(`/${route}/${encodeURIComponent(form.dataset.id)}/decision`, { body: { decision, reason: fields.get('reason').trim() } });
-    drawer.close();
+    const scope = formReviewScope(form);
+    const id = form.dataset.id;
+    await api(`/${route}/${encodeURIComponent(id)}/decision`, { params: scope, body: { decision, reason: fields.get('reason').trim() } });
     state.reviewFilter = 'all';
-    await loadWorkbench();
+    await Promise.all([openReview(id, scope, true), loadWorkbench()]);
     notify('复核决定已记录。');
   } catch (error) {
     if (form.isConnected && error.status === 401 && !form.elements.secret) {
@@ -389,10 +400,41 @@ async function assessReview(button) {
   button.disabled = true;
   try {
     if (secret?.value) await api('/session', { body: { secret: secret.value } });
-    const assessment = await api(`/reviews/${encodeURIComponent(form.dataset.id)}/assessment`, { body: {} });
+    const assessment = await api(`/reviews/${encodeURIComponent(form.dataset.id)}/assessment`, { params: formReviewScope(form), body: {} });
     if (output.isConnected) output.innerHTML = assessmentOutput(assessment);
   } catch (error) {
     if (errorOutput.isConnected) showError(errorOutput, error);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function submitSuccessor(form) {
+  const button = form.querySelector('[type="submit"]');
+  const errorOutput = form.querySelector('#successor-error');
+  const fields = new FormData(form);
+  const { caseId, asOf } = formReviewScope(form);
+  const evidenceIds = name => String(fields.get(name)).split('\n').map(id => id.trim()).filter(Boolean);
+  button.disabled = true;
+  errorOutput.hidden = true;
+  try {
+    const proposal = await api('/reviews', { body: {
+      caseId, asOf,
+      supersedes: form.dataset.id,
+      term: fields.get('term'),
+      concept: fields.get('concept'),
+      rationale: fields.get('rationale'),
+      evidenceIds: evidenceIds('evidenceIds'),
+      counterEvidenceIds: evidenceIds('counterEvidenceIds'),
+      affectedObservationIds: fields.getAll('affectedObservationIds'),
+      sourceId: fields.get('sourceId') || undefined,
+      effectiveFrom: fields.get('effectiveFrom') || undefined,
+      effectiveTo: fields.get('effectiveTo') || undefined,
+    } });
+    if (form.isConnected) await openReview(proposal.id, { caseId, asOf: proposal.reviewAsOf }, true);
+    notify('替代映射已提交复核。');
+  } catch (error) {
+    if (form.isConnected) showError(errorOutput, error);
   } finally {
     button.disabled = false;
   }
@@ -536,18 +578,22 @@ async function openResults() {
   }
 }
 
-async function openSavedResult(id) {
-  const generation = openDrawer(drawerFrame('底稿详情', '<p class="loading inline">正在读取已保存底稿…</p>'));
+async function openSavedResult(id, replay = false) {
+  const title = replay ? '底稿复算' : '底稿详情';
+  const loading = replay ? '正在按保存时的知识版本复算…' : '正在读取已保存底稿…';
+  const generation = openDrawer(drawerFrame(title, `<p class="loading inline">${loading}</p>`));
   try {
-    const result = await api(`/results/${encodeURIComponent(id)}`);
+    const result = await api(`/results/${encodeURIComponent(id)}${replay ? '/replay' : ''}`);
     if (generation !== drawerGeneration) return;
     const summary = resultValue(result);
     const entries = result.items.map(item => `<li><div><h3>${escape(itemName(item.metric))}</h3><p>${escape(item.reason)}</p></div>
       <div>${amount(item.value, item.unit)}<div class="evidence-links">${evidenceLinks(item.evidenceIds)}</div></div></li>`).join('');
-    const content = `<section class="review-section"><h3>${summary.label}</h3><p>${amount(summary.value)}</p></section><ul class="source-list">${entries}</ul>`;
-    updateDrawer(drawerFrame(`${displayDate(result.asOf)} · 底稿`, content), true);
+    const version = result.at ? `<p class="drawer-meta">知识版本 ${escape(result.at)}</p>` : '';
+    const content = `${version}<section class="review-section"><h3>${summary.label}</h3><p>${amount(summary.value)}</p></section><ul class="source-list">${entries}</ul>`;
+    const action = !replay && result.at ? `<button class="button small" type="button" data-result-replay="${escape(result.id)}">按保存版本复算</button>` : '';
+    updateDrawer(drawerFrame(`${displayDate(result.asOf)} · ${title}`, content, '底稿', action), true);
   } catch (error) {
-    if (generation === drawerGeneration) updateDrawer(drawerFrame('底稿详情', `<p role="alert" class="alert">${escape(message(error))}</p>`), true);
+    if (generation === drawerGeneration) updateDrawer(drawerFrame(title, `<p role="alert" class="alert">${escape(message(error))}</p>`), true);
   }
 }
 
@@ -559,7 +605,7 @@ async function runAgent(form) {
   const current = { query, pending: true, taskId: previous?.taskId ?? newTaskId };
   state.agent = current;
   const context = caseQuery();
-  try { sessionStorage.setItem(`mingzheng-task:${context.caseId}`, current.taskId); } catch { /* Storage can be disabled. */ }
+  try { sessionStorage.setItem(`mingzheng-task:${context.caseId}:${context.asOf}`, current.taskId); } catch { /* Storage can be disabled. */ }
   const inputButton = form.querySelector('[type="submit"]');
   const stop = form.querySelector('[data-action="agent-stop"]');
   inputButton.disabled = true;
@@ -568,45 +614,47 @@ async function runAgent(form) {
   output.innerHTML = agentOutput(current);
   try {
     current.run = await api('/agent/run', { body: { ...context, query, taskId: previous?.taskId, newTaskId } });
-    if (current.run.reviewId && state.agent === current) {
-      const data = await api('/workbench', { params: caseQuery() });
-      if (state.agent === current) {
-        state.data = data;
-        renderChrome();
-        updateLinks();
-      }
-    }
   } catch (error) {
     current.error = message(error);
     const stored = await api(`/agent/tasks/${encodeURIComponent(current.taskId)}`).catch(() => null);
     if (stored?.taskId) current.run = stored;
   } finally {
+    await refreshTaskReview(current);
     current.pending = false;
     if (output.isConnected && state.agent === current) {
       output.innerHTML = agentOutput(current);
       inputButton.disabled = false;
       stop.hidden = true;
-    } else if (state.agent === current && state.route.view === 'agent') {
+    } else if (state.agent === current && (state.route.view === 'agent' || state.route.view === 'reviews')) {
       render();
     }
   }
+}
+
+async function refreshTaskReview(current) {
+  const run = current.run;
+  if (!run?.reviewId || current !== state.agent) return;
+  const { taskId, caseId, asOf } = run;
+  const record = await api(`/reviews/${encodeURIComponent(run.reviewId)}`, { params: { taskId, caseId, asOf } }).catch(() => null);
+  if (current === state.agent && current.run === run) current.review = record;
 }
 
 async function restoreAgent() {
   if (!state.nexent?.configured || state.agent.taskId || state.agent.restoring) return;
   const context = caseQuery();
   let taskId;
-  try { taskId = sessionStorage.getItem(`mingzheng-task:${context.caseId}`); } catch { return; }
+  try { taskId = sessionStorage.getItem(`mingzheng-task:${context.caseId}:${context.asOf}`); } catch { return; }
   if (!taskId) return;
   const current = state.agent;
   current.restoring = true;
   const task = await api(`/agent/tasks/${encodeURIComponent(taskId)}`).catch(() => null);
   current.restoring = false;
-  if (state.agent !== current || task?.caseId !== context.caseId || task.asOf > context.asOf) return;
+  if (state.agent !== current || task?.caseId !== context.caseId || task.asOf !== context.asOf) return;
   current.taskId = task.taskId;
   current.run = task;
   current.pending = task.state === 'running';
-  if (state.route.view === 'agent') render();
+  await refreshTaskReview(current);
+  if (state.agent === current && (state.route.view === 'agent' || state.route.view === 'reviews')) render();
   if (current.pending) void pollAgent(current);
 }
 
@@ -618,11 +666,8 @@ async function pollAgent(current) {
     if (task && task.state !== 'running' && current === state.agent) {
       current.run = task;
       current.pending = false;
-      if (task.reviewId) {
-        const data = await api('/workbench', { params: caseQuery() }).catch(() => null);
-        if (data && current === state.agent) state.data = data;
-      }
-      if (current === state.agent && state.route.view === 'agent') render();
+      await refreshTaskReview(current);
+      if (current === state.agent && (state.route.view === 'agent' || state.route.view === 'reviews')) render();
     }
   }
 }
@@ -676,11 +721,16 @@ document.addEventListener('click', event => {
   }
   if (target.dataset.review) {
     target.focus({ preventScroll: true });
-    void openReview(target.dataset.review);
+    const scope = { ...caseQuery(), taskId: target.dataset.task };
+    void requireSession(() => openReview(target.dataset.review, scope));
     return;
   }
   if (target.dataset.result) {
     void openSavedResult(target.dataset.result);
+    return;
+  }
+  if (target.dataset.resultReplay) {
+    void openSavedResult(target.dataset.resultReplay, true);
     return;
   }
   if (target.dataset.reviewFilter) {
@@ -729,6 +779,7 @@ document.addEventListener('submit', event => {
     'compare-form': () => loadComparison(form),
     'search-form': () => submitSearch(form),
     'review-form': () => submitReview(form, event.submitter),
+    'successor-form': () => requireSession(() => submitSuccessor(form)),
     'import-form': () => importDisclosure(form),
     'agent-form': () => requireSession(() => runAgent(form)),
     'session-form': () => submitSession(form),

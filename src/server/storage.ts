@@ -1,6 +1,6 @@
 import type { ApplicationApi } from "@themelios/application";
 import { appError, errorCode, type ArtifactRef, type Json, type Selection } from "@themelios/core";
-import type { Database } from "@themelios/storage";
+import { resolveCut, type Database } from "@themelios/storage";
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { CaseQuery } from "../contracts";
 import type { FinanceReview } from "../finance";
@@ -42,10 +42,17 @@ export const financeSchemaSql = `
   CREATE TABLE ict_reviewer_session (secret_hash TEXT PRIMARY KEY, expires_at INTEGER NOT NULL) STRICT;
 `;
 
-export type SavedFinanceReview = FinanceReview & {
+export type FinanceBasis = FinanceReview & {
+  basis: string;
+  snapshotId: string;
+  at: NonNullable<CaseQuery["at"]>;
+};
+
+export type SavedFinanceReview = FinanceReview & Partial<Pick<FinanceBasis, "at" | "snapshotId">> & {
   basis: string;
   id: string;
   resultRef: ArtifactRef;
+  sources: readonly Selection[];
   supersedesResultId: string | null;
 };
 
@@ -60,8 +67,8 @@ export class Storage {
     }
   }
 
-  async saveResult(result: FinanceReview & { basis: string }, sources: Selection[], supersedesResultId?: string) {
-    const identity = JSON.stringify({ result, supersedesResultId: supersedesResultId ?? null });
+  async saveResult(result: FinanceBasis, sources: Selection[], supersedesResultId?: string) {
+    const identity = JSON.stringify({ basis: result.basis, supersedesResultId: supersedesResultId ?? null });
     const id = "result-" + digest(identity).slice(0, 20);
     const previous = await this.result(id);
     if (previous) return previous;
@@ -75,7 +82,7 @@ export class Storage {
       }, (tx, receipt) => {
         if (tx.sql.query("SELECT 1 FROM ict_saved_result WHERE id = ?").get(id)) throw appError(duplicateResult);
         tx.sql.run("INSERT INTO ict_saved_result VALUES (?, ?, ?, ?)", id, payload.caseId, payload.asOf, receipt.ref);
-        return { ...payload, resultRef: receipt.ref };
+        return { ...payload, resultRef: receipt.ref, sources };
       });
     } catch (error) {
       if (errorCode(error) === duplicateResult) {
@@ -88,13 +95,19 @@ export class Storage {
 
   private async readResult(ref: ArtifactRef): Promise<SavedFinanceReview> {
     const saved = await this.resultsApi.read(ref);
-    return { ...(saved.value as unknown as Omit<SavedFinanceReview, "resultRef">), resultRef: saved.ref };
+    return {
+      ...(saved.value as unknown as Omit<SavedFinanceReview, "resultRef" | "sources">),
+      resultRef: saved.ref,
+      sources: saved.inputs.map(input => input.source),
+    };
   }
 
-  results(caseId: string) {
-    const rows = this.database.read(({ sql }) => sql.query<ResultRow>(
-      "SELECT ref FROM ict_saved_result WHERE case_id = ? ORDER BY as_of, id",
-    ).all(caseId));
+  results(caseId: string, scope?: Partial<Pick<CaseQuery, "asOf" | "at">>) {
+    const rows = this.database.read(tx => tx.sql.query<ResultRow>(`
+      SELECT r.ref FROM ict_saved_result r JOIN artifacts a ON a.ref = r.ref
+      WHERE r.case_id = ? AND (? IS NULL OR r.as_of <= ?) AND a.created_seq <= ?
+      ORDER BY r.as_of, r.id
+    `).all(caseId, scope?.asOf ?? null, scope?.asOf ?? null, resolveCut(tx, scope?.at)));
     return Promise.all(rows.map(row => this.readResult(row.ref)));
   }
 

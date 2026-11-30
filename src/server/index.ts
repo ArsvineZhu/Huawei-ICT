@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { resolve } from "node:path";
+import { errorCode } from "@themelios/core";
 import { AppError, sameSecret } from "./storage";
 import { KnowledgeError } from "@nous/knowledge";
 import { openApplication, root } from "./application";
 import { createMcpHandler } from "./mcp";
 import { maxDisclosurePdfBytes, PdfParseError } from "./pdf";
-import { caseQuery, date, decisionInput, id, observationInput, pdfRegistration, proposalInput } from "./schema";
+import { caseQuery, date, decisionInput, id, observationInput, pdfRegistration, proposalInput, reviewScope, validateProposalReferences } from "./schema";
 
 const app = await openApplication();
 const mcp = createMcpHandler(app);
@@ -28,6 +29,41 @@ function requireReviewer(request: Request) {
   if (!authenticated(request)) throw new AppError(401, "REVIEWER_REQUIRED", "请先登录工作台。");
 }
 const json = (value: unknown, options?: ResponseInit) => Response.json(value, options);
+
+function scopedReview(params: URLSearchParams, reviewId: string) {
+  const { taskId, ...scope } = reviewScope.parse(Object.fromEntries(params));
+  const missing = () => new AppError(404, "REVIEW_NOT_FOUND", "当前范围内找不到该复核记录。");
+  if (taskId) {
+    const task = app.storage.task(taskId);
+    if (!task || task.caseId !== scope.caseId || task.asOf !== scope.asOf || task.reviewId !== reviewId) throw missing();
+    const item = app.knowledge.proposals({ caseId: scope.caseId }).find(proposal => proposal.id === reviewId);
+    if (!item) throw missing();
+    if (scope.at !== undefined && scope.at !== task.at) throw missing();
+    validateProposalReferences(app, item, { ...scope, at: task.at });
+    return { kind: "mapping" as const, item, stale: false };
+  }
+  const historical = app.knowledge.proposals(scope).find(proposal => proposal.id === reviewId);
+  if (historical) {
+    if (scope.at !== undefined) return { kind: "mapping" as const, item: historical, stale: true };
+    const latest = app.knowledge.proposals({ caseId: scope.caseId }).find(proposal => proposal.id === reviewId);
+    const stale = latest?.revision !== historical.revision;
+    return { kind: "mapping" as const, item: latest && !stale ? latest : historical, stale };
+  }
+  const historicalCandidate = app.knowledge.candidates(scope).find(candidate => candidate.id === reviewId);
+  if (historicalCandidate) {
+    if (scope.at !== undefined) return { kind: "candidate" as const, item: historicalCandidate, stale: true };
+    const item = app.knowledge.candidates({ caseId: scope.caseId }).find(candidate => candidate.id === reviewId);
+    if (item) return { kind: "candidate" as const, item, stale: false };
+  }
+  throw missing();
+}
+
+function requireReviewKind(params: URLSearchParams, reviewId: string, kind: "mapping" | "candidate") {
+  const review = scopedReview(params, reviewId);
+  if (review.kind !== kind) throw new AppError(404, "REVIEW_NOT_FOUND", "当前范围内找不到该复核记录。");
+  if (review.stale) throw new AppError(409, "REVIEW_STALE", "提案已提交新修订，请打开该修订所在的复核范围。");
+  return review;
+}
 
 async function body(request: Request) {
   try {
@@ -67,7 +103,8 @@ const server = Bun.serve({
     const url = new URL(request.url);
     const path = url.pathname;
     const method = request.method;
-    const query = () => caseQuery.parse({ caseId: url.searchParams.get("caseId"), asOf: url.searchParams.get("asOf") ?? app.today() });
+    const query = () => caseQuery.parse({ caseId: url.searchParams.get("caseId"),
+      asOf: url.searchParams.get("asOf") ?? app.today(), at: url.searchParams.get("at") ?? undefined });
     try {
       if (path === "/mcp") return await mcp.fetch(request, seconds => server.timeout(request, seconds));
       if (path.startsWith("/api/") && method !== "GET" && method !== "HEAD") {
@@ -82,23 +119,27 @@ const server = Bun.serve({
         ...query(), query: z.string().trim().min(1).max(250).parse(url.searchParams.get("q")), limit: 8,
       }));
       if (method === "GET" && path === "/api/compare") {
-        const { caseId, before, after } = z.object({ caseId: id, before: date, after: date }).parse(Object.fromEntries(url.searchParams));
+        const { caseId, before, after, at } = caseQuery.omit({ asOf: true }).extend({ before: date, after: date })
+          .parse(Object.fromEntries(url.searchParams));
         if (before > after) throw new AppError(400, "DATE_ORDER", "起始知识日期须早于或等于结束日期。");
-        return json(await app.difference(caseId, before, after));
+        return json(await app.difference(caseId, before, after, at));
       }
       if (method === "GET" && path === "/api/results") {
-        const caseId = id.parse(url.searchParams.get("caseId"));
+        const { caseId, asOf, at } = caseQuery.partial({ asOf: true }).parse(Object.fromEntries(url.searchParams));
         app.caseInfo(caseId);
-        return json({ results: await app.storage.results(caseId) });
+        return json({ results: await app.storage.results(caseId, { asOf, at }) });
       }
       if (method === "POST" && path === "/api/results") {
         requireReviewer(request);
-        const { caseId, asOf, expectedBasis, supersedesResultId } = caseQuery.extend({
+        const { expectedBasis, supersedesResultId, ...scope } = caseQuery.extend({
           expectedBasis: z.string().length(64).optional(), supersedesResultId: id.optional(),
         }).parse(await body(request));
-        return json(await app.save({ caseId, asOf }, expectedBasis, supersedesResultId), { status: 201 });
+        return json(await app.save(scope, expectedBasis, supersedesResultId), { status: 201 });
       }
       const parts = path.split("/").map(decodeURIComponent);
+      if (method === "GET" && parts[1] === "api" && parts[2] === "results" && parts[4] === "replay" && parts.length === 5) {
+        return json(await app.replayResult(id.parse(parts[3])));
+      }
       if (method === "GET" && parts[2] === "results" && parts.length === 4) {
         const result = await app.storage.result(parts[3]);
         if (!result) throw new AppError(404, "RESULT_NOT_FOUND", "找不到该底稿。");
@@ -133,13 +174,19 @@ const server = Bun.serve({
         app.storage.closeSession(cookie(request));
         return json({ authenticated: false }, { headers: { "Set-Cookie": `${cookieName}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0` } });
       }
-      if (method === "POST" && parts[2] === "reviews" && parts[4] === "assessment") {
+      if (method === "GET" && parts[1] === "api" && parts[2] === "reviews" && parts.length === 4) {
         requireReviewer(request);
+        return json(scopedReview(url.searchParams, id.parse(parts[3])));
+      }
+      if (method === "POST" && parts[1] === "api" && parts[2] === "reviews" && parts.length === 5 && parts[4] === "assessment") {
+        requireReviewer(request);
+        requireReviewKind(url.searchParams, id.parse(parts[3]), "mapping");
         return json(app.knowledge.assess(parts[3]));
       }
-      if (method === "POST" && parts[2] === "reviews" && parts[4] === "decision") {
+      if (method === "POST" && parts[1] === "api" && parts[2] === "reviews" && parts.length === 5 && parts[4] === "decision") {
         requireReviewer(request);
         const input = decisionInput.parse(await body(request));
+        requireReviewKind(url.searchParams, id.parse(parts[3]), "mapping");
         if (input.decision === "accept") app.knowledge.assess(parts[3]);
         return json(app.knowledge.decide({ id: parts[3], reviewer, ...input }));
       }
@@ -148,15 +195,19 @@ const server = Bun.serve({
         const input = z.object({ observation: observationInput, valueEvidenceId: id.optional() }).parse(await body(request));
         return json(app.knowledge.submitCandidate({ ...input, submittedBy: reviewer }), { status: 201 });
       }
-      if (method === "POST" && parts[2] === "fact-candidates" && parts[4] === "decision") {
+      if (method === "POST" && parts[1] === "api" && parts[2] === "fact-candidates" && parts.length === 5 && parts[4] === "decision") {
         requireReviewer(request);
-        return json(app.knowledge.decideCandidate({ id: parts[3], reviewer, ...decisionInput.parse(await body(request)) }));
+        const input = decisionInput.parse(await body(request));
+        requireReviewKind(url.searchParams, id.parse(parts[3]), "candidate");
+        return json(app.knowledge.decideCandidate({ id: parts[3], reviewer, ...input }));
       }
       if (method === "POST" && path === "/api/reviews") {
         requireReviewer(request);
-        const { caseId, ...input } = proposalInput.extend({ caseId: id }).parse(await body(request));
+        const { caseId, asOf = app.today(), at, ...input } = proposalInput.extend(caseQuery.partial({ asOf: true }).shape).parse(await body(request));
         app.caseInfo(caseId);
-        return json(app.knowledge.propose({ ...input, caseId }), { status: 201 });
+        validateProposalReferences(app, input, { caseId, asOf, at });
+        const proposal = app.knowledge.propose({ ...input, caseId });
+        return json({ ...proposal, reviewAsOf: app.today() }, { status: 201 });
       }
       if (method === "POST" && path === "/api/knowledge/pdf") {
         requireReviewer(request);
@@ -174,6 +225,7 @@ const server = Bun.serve({
         requireReviewer(request);
         const input = caseQuery.extend({ taskId: z.uuid().optional(), newTaskId: z.uuid().optional(), query: z.string().trim().min(1).max(4000) }).parse(await body(request));
         app.caseInfo(input.caseId);
+        if (input.at !== undefined) app.knowledge.snapshot(input);
         server.timeout(request, 0);
         return json(await app.nexent.run(input));
       }
@@ -197,6 +249,8 @@ const server = Bun.serve({
       if (error instanceof AppError || error instanceof PdfParseError) return json({ error: { code: error.code, message: error.message } }, { status: error.status });
       if (error instanceof z.ZodError) return json({ error: { code: "BAD_INPUT", message: error.issues.map(issue => issue.path.join(".") + " " + issue.message).join(" · ") } }, { status: 400 });
       if (error instanceof KnowledgeError) return json({ error: { code: "KNOWLEDGE_REJECTED", message: error.message } }, { status: error.status });
+      if (errorCode(error) === "storage.cut_invalid") return json({ error: { code: "CUT_INVALID", message: "知识提交切点无效。" } }, { status: 400 });
+      if (errorCode(error) === "storage.history_unavailable") return json({ error: { code: "CUT_UNAVAILABLE", message: "该知识提交切点已不可用。" } }, { status: 410 });
       console.error(error);
       return json({ error: { code: "INTERNAL_ERROR", message: "工作台暂时无法完成该操作。" } }, { status: 500 });
     }

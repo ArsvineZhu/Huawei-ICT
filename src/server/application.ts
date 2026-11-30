@@ -141,6 +141,41 @@ const application = createApplicationModule({
     return { ...impact, resultIds };
   }
 
+  type EvidenceIndexEntry = {
+    id: string;
+    documentId: string;
+    documentTitle: string;
+    documentKind: string;
+    page: number;
+    printedPage?: string;
+    section?: string;
+    hasRegion: boolean;
+  };
+
+  function buildEvidenceIndex(ids: Iterable<string>, at?: CaseQuery["at"]): Record<string, EvidenceIndexEntry> {
+    const index: Record<string, EvidenceIndexEntry> = {};
+    for (const evidenceId of new Set(ids)) {
+      if (!evidenceId) continue;
+      try {
+        const record = knowledge.getEvidence(evidenceId, at);
+        if (!record) continue;
+        index[evidenceId] = {
+          id: record.evidence.id,
+          documentId: record.document.id,
+          documentTitle: record.document.title,
+          documentKind: record.document.kind,
+          page: record.evidence.page,
+          ...(record.evidence.printedPage ? { printedPage: record.evidence.printedPage } : {}),
+          ...(record.evidence.section ? { section: record.evidence.section } : {}),
+          hasRegion: Array.isArray(record.evidence.region) && record.evidence.region.length === 4,
+        };
+      } catch {
+        // Ignore evidence IDs unavailable at this knowledge cut.
+      }
+    }
+    return index;
+  }
+
   async function difference(caseId: string, beforeDate: string, afterDate: string, at?: CaseQuery["at"]) {
     const afterQuery = { caseId, asOf: afterDate, at };
     const snapshot = knowledge.snapshot(afterQuery);
@@ -148,8 +183,15 @@ const application = createApplicationModule({
     const after = compute(afterQuery, snapshot);
     const introduced = snapshot.documents.filter(doc => doc.publishedAt > beforeDate);
     const impacts = await Promise.all(introduced.map(doc => impact({ ...afterQuery, at: snapshot.at, sourceId: doc.id })));
+    const evidenceIndex = buildEvidenceIndex([
+      ...before.items.flatMap(item => item.evidenceIds),
+      ...after.items.flatMap(item => item.evidenceIds),
+      ...before.evidenceIds,
+      ...after.evidenceIds,
+      ...impacts.flatMap(item => item.evidenceIds),
+    ], snapshot.at);
     return { ...compare(before, after), before, after, impact: { documents: introduced, sources: impacts,
-      resultIds: [...new Set(impacts.flatMap(item => item.resultIds))] } };
+      resultIds: [...new Set(impacts.flatMap(item => item.resultIds))] }, evidenceIndex };
   }
 
   async function workbench(query: CaseQuery) {
@@ -157,12 +199,19 @@ const application = createApplicationModule({
     const dates = [...new Set(snapshot.documents.map(doc => doc.publishedAt))].sort();
     const priorAsOf = dates.at(-2) ?? dates[0] ?? query.asOf;
     const pinned = { ...query, at: snapshot.at };
+    const timelineCutoff = query.asOf > today() ? query.asOf : today();
+    const fullSnapshot = timelineCutoff === query.asOf
+      ? snapshot
+      : knowledge.snapshot({ caseId: query.caseId, asOf: timelineCutoff, at: snapshot.at });
+    const caseTimeline = [...fullSnapshot.documents]
+      .map(({ id, title, kind, publishedAt, url }) => ({ id, title, kind, publishedAt, url }))
+      .sort((a, b) => a.publishedAt.localeCompare(b.publishedAt));
     const proposals = knowledge.proposals(pinned);
     const candidates = knowledge.candidates(pinned);
     const pendingProposals = proposals.filter(item => item.status === "pending" || item.status === "needs-evidence");
     const pendingCandidates = candidates.filter(item => item.status === "pending" || item.status === "needs-evidence");
     const result = compute(pinned, snapshot);
-    const saved = pendingProposals.length || pendingCandidates.length ? await storage.results(query.caseId, pinned) : [];
+    const saved = await storage.results(query.caseId, pinned);
     const blocked = (metrics: readonly string[]) =>
       result.missing.filter(item => metrics.includes(item.metric)).map(item => item.metric);
     const work: ReviewWork[] = pendingProposals.map(item => {
@@ -189,8 +238,14 @@ const application = createApplicationModule({
         blockedInputs: row.status === "known" ? blocked([row.metric]) : [],
       });
     }
+    const evidenceIndex = buildEvidenceIndex([
+      ...result.items.flatMap(item => item.evidenceIds),
+      ...proposals.flatMap(item => [...item.evidenceIds, ...(item.counterEvidenceIds ?? [])]),
+      ...candidates.flatMap(item => [item.valueEvidenceId ?? "", ...item.observation.evidenceIds]),
+    ], snapshot.at);
     return {
       case: snapshot.case, asOf: query.asOf, at: snapshot.at, priorAsOf, documents: snapshot.documents,
+      caseTimeline, savedCount: saved.length, evidenceIndex,
       result, proposals, candidates, reviewQueue: rankReview(work), nexent: nexentStatus(),
     };
   }

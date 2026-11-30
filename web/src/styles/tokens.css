@@ -1,0 +1,256 @@
+/* ==========================================================================
+   Mingzheng Design Tokens — Three-Layer Architecture (Apple HIG Inspired)
+   Layer 1: Primitives -> Layer 2: Semantics -> Layer 3: Component Tokens
+   ========================================================================== */
+
+:root {
+  color-scheme: light dark;
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  /* ── Layer 1: Primitive Palette & Scale ── */
+  --p-white: #ffffff;
+  --p-black: #000000;
+
+  --p-gray-25: #fbfbfd;
+  --p-gray-50: #f5f5f7;
+  --p-gray-100: #efeff4;
+  --p-gray-200: #e5e5ea;
+  --p-gray-300: #d1d1d6;
+  --p-gray-400: #8e8e93;
+  --p-gray-500: #6e6e73;
+  --p-gray-600: #515154;
+  --p-gray-700: #3a3a3c;
+  --p-gray-800: #2c2c2e;
+  --p-gray-850: #222225;
+  --p-gray-900: #1c1c1e;
+  --p-gray-925: #141416;
+  --p-gray-950: #0b0b0d;
+
+  /* Single restrained Apple System Blue accent */
+  --p-blue-light: #0066cc;
+  --p-blue-light-hover: #0052a3;
+  --p-blue-light-soft: rgba(0, 102, 204, 0.1);
+  --p-blue-dark: #409cff;
+  --p-blue-dark-hover: #64b0ff;
+  --p-blue-dark-soft: rgba(64, 156, 255, 0.16);
+
+  /* Semantic Status Colors (for icon + label badges only) */
+  --p-green-light: #1d7a3f;
+  --p-green-light-bg: #eaf6ee;
+  --p-green-dark: #32d74b;
+  --p-green-dark-bg: rgba(50, 215, 75, 0.16);
+
+  --p-amber-light: #9a5b00;
+  --p-amber-light-bg: #fdf3e3;
+  --p-amber-dark: #ffd60a;
+  --p-amber-dark-bg: rgba(255, 214, 10, 0.16);
+
+  --p-red-light: #c42b1c;
+  --p-red-light-bg: #fceceb;
+  --p-red-dark: #ff453a;
+  --p-red-dark-bg: rgba(255, 69, 58, 0.16);
+
+  /* Typography */
+  --p-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --p-font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Spacing Scale (4px / 8px HIG grid) */
+  --p-space-1: 0.25rem;
+  --p-space-2: 0.5rem;
+  --p-space-3: 0.75rem;
+  --p-space-4: 1rem;
+  --p-space-5: 1.25rem;
+  --p-space-6: 1.5rem;
+  --p-space-8: 2rem;
+
+  /* Type Scale (Strict 12px floor) */
+  --text-caption: 0.75rem;     /* 12px */
+  --text-ui: 0.875rem;         /* 14px */
+  --text-body: 0.9375rem;      /* 15px */
+  --text-h3: 1rem;             /* 16px */
+  --text-h2: 1.25rem;          /* 20px */
+  --text-h1: clamp(1.625rem, 2.2vw, 2.125rem);
+  --text-display: clamp(2rem, 3vw, 2.75rem);
+
+  /* Radius */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-full: 9999px;
+
+  /* Motion */
+  --ease-hig: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+
+  /* ── Layer 2: Semantic Defaults (Light baseline fallback) ── */
+  --bg-canvas: var(--p-gray-50);
+  --bg-surface: var(--p-white);
+  --bg-surface-elevated: var(--p-white);
+  --bg-surface-subtle: var(--p-gray-100);
+  --bg-surface-translucent: rgba(251, 251, 253, 0.82);
+  --bg-hover: rgba(0, 0, 0, 0.04);
+  --bg-active: rgba(0, 102, 204, 0.1);
+
+  --text-primary: #1d1d1f;
+  --text-secondary: var(--p-gray-600);
+  --text-tertiary: var(--p-gray-500);
+
+  --border-subtle: rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.16);
+
+  --accent: var(--p-blue-light);
+  --accent-hover: var(--p-blue-light-hover);
+  --accent-soft: var(--p-blue-light-soft);
+  --accent-fg: var(--p-white);
+
+  --status-success-fg: var(--p-green-light);
+  --status-success-bg: var(--p-green-light-bg);
+  --status-warning-fg: var(--p-amber-light);
+  --status-warning-bg: var(--p-amber-light-bg);
+  --status-danger-fg: var(--p-red-light);
+  --status-danger-bg: var(--p-red-light-bg);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.03);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.06), 0 1px 4px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.14), 0 4px 12px rgba(0, 0, 0, 0.06);
+
+  --backdrop-scrim: rgba(0, 0, 0, 0.3);
+  --scrollbar-thumb: rgba(0, 0, 0, 0.22);
+  --scrollbar-track: transparent;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) {
+    --bg-canvas: var(--p-gray-950);
+    --bg-surface: var(--p-gray-900);
+    --bg-surface-elevated: var(--p-gray-850);
+    --bg-surface-subtle: var(--p-gray-800);
+    --bg-surface-translucent: rgba(20, 20, 22, 0.84);
+    --bg-hover: rgba(255, 255, 255, 0.06);
+    --bg-active: rgba(64, 156, 255, 0.16);
+
+    --text-primary: var(--p-gray-50);
+    --text-secondary: #a1a1a6;
+    --text-tertiary: #8e8e93;
+
+    --border-subtle: rgba(255, 255, 255, 0.11);
+    --border-strong: rgba(255, 255, 255, 0.22);
+
+    --accent: var(--p-blue-dark);
+    --accent-hover: var(--p-blue-dark-hover);
+    --accent-soft: var(--p-blue-dark-soft);
+    --accent-fg: #0b0b0d;
+
+    --status-success-fg: var(--p-green-dark);
+    --status-success-bg: var(--p-green-dark-bg);
+    --status-warning-fg: var(--p-amber-dark);
+    --status-warning-bg: var(--p-amber-dark-bg);
+    --status-danger-fg: var(--p-red-dark);
+    --status-danger-bg: var(--p-red-dark-bg);
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.36);
+    --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.6);
+
+    --backdrop-scrim: rgba(0, 0, 0, 0.62);
+    --scrollbar-thumb: rgba(255, 255, 255, 0.24);
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  --bg-canvas: var(--p-gray-950);
+  --bg-surface: var(--p-gray-900);
+  --bg-surface-elevated: var(--p-gray-850);
+  --bg-surface-subtle: var(--p-gray-800);
+  --bg-surface-translucent: rgba(20, 20, 22, 0.84);
+  --bg-hover: rgba(255, 255, 255, 0.06);
+  --bg-active: rgba(64, 156, 255, 0.16);
+
+  --text-primary: var(--p-gray-50);
+  --text-secondary: #a1a1a6;
+  --text-tertiary: #8e8e93;
+
+  --border-subtle: rgba(255, 255, 255, 0.11);
+  --border-strong: rgba(255, 255, 255, 0.22);
+
+  --accent: var(--p-blue-dark);
+  --accent-hover: var(--p-blue-dark-hover);
+  --accent-soft: var(--p-blue-dark-soft);
+  --accent-fg: #0b0b0d;
+
+  --status-success-fg: var(--p-green-dark);
+  --status-success-bg: var(--p-green-dark-bg);
+  --status-warning-fg: var(--p-amber-dark);
+  --status-warning-bg: var(--p-amber-dark-bg);
+  --status-danger-fg: var(--p-red-dark);
+  --status-danger-bg: var(--p-red-dark-bg);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.36);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.6);
+
+  --backdrop-scrim: rgba(0, 0, 0, 0.62);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.24);
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --bg-canvas: light-dark(var(--p-gray-50), var(--p-gray-950));
+    --bg-surface: light-dark(var(--p-white), var(--p-gray-900));
+    --bg-surface-elevated: light-dark(var(--p-white), var(--p-gray-850));
+    --bg-surface-subtle: light-dark(var(--p-gray-100), var(--p-gray-800));
+    --bg-surface-translucent: light-dark(rgba(251, 251, 253, 0.84), rgba(20, 20, 22, 0.84));
+    --bg-hover: light-dark(rgba(0, 0, 0, 0.045), rgba(255, 255, 255, 0.07));
+    --bg-active: light-dark(rgba(0, 102, 204, 0.1), rgba(64, 156, 255, 0.16));
+
+    --text-primary: light-dark(#1d1d1f, var(--p-gray-50));
+    --text-secondary: light-dark(var(--p-gray-600), #a1a1a6);
+    --text-tertiary: light-dark(var(--p-gray-500), #8e8e93);
+
+    --border-subtle: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.11));
+    --border-strong: light-dark(rgba(0, 0, 0, 0.16), rgba(255, 255, 255, 0.22));
+
+    --accent: light-dark(var(--p-blue-light), var(--p-blue-dark));
+    --accent-hover: light-dark(var(--p-blue-light-hover), var(--p-blue-dark-hover));
+    --accent-soft: light-dark(var(--p-blue-light-soft), var(--p-blue-dark-soft));
+    --accent-fg: light-dark(var(--p-white), #0b0b0d);
+
+    --status-success-fg: light-dark(var(--p-green-light), var(--p-green-dark));
+    --status-success-bg: light-dark(var(--p-green-light-bg), var(--p-green-dark-bg));
+    --status-warning-fg: light-dark(var(--p-amber-light), var(--p-amber-dark));
+    --status-warning-bg: light-dark(var(--p-amber-light-bg), var(--p-amber-dark-bg));
+    --status-danger-fg: light-dark(var(--p-red-light), var(--p-red-dark));
+    --status-danger-bg: light-dark(var(--p-red-light-bg), var(--p-red-dark-bg));
+
+    --backdrop-scrim: light-dark(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.62));
+    --scrollbar-thumb: light-dark(rgba(0, 0, 0, 0.22), rgba(255, 255, 255, 0.24));
+  }
+}
+
+/* ── Layer 3: Component Tokens ── */
+:root {
+  --sidebar-width: 248px;
+  --sidebar-bg: var(--bg-surface-translucent);
+  --sidebar-border: var(--border-subtle);
+  --topbar-bg: var(--bg-surface-translucent);
+  --card-bg: var(--bg-surface);
+  --card-border: var(--border-subtle);
+  --card-radius: var(--radius-lg);
+  --card-shadow: var(--shadow-sm);
+  --control-bg: var(--bg-surface);
+  --control-border: var(--border-strong);
+  --control-radius: var(--radius-sm);
+  --drawer-bg: var(--bg-canvas);
+  --drawer-width: min(640px, 100vw);
+
+  accent-color: var(--accent);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}

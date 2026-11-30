@@ -4,6 +4,13 @@ COPY package.json bun.lock ./
 COPY .layers/packages/*.tgz .layers/packages/
 RUN bun install --production --frozen-lockfile
 
+FROM oven/bun:1.4.4 AS web-build
+WORKDIR /opt/mingzheng/web
+COPY web/package.json web/bun.lock ./
+RUN bun install --frozen-lockfile
+COPY web .
+RUN bun run build
+
 FROM rust:1.100.0-slim-bookworm AS nexus-build
 WORKDIR /opt/nexus-service
 COPY .layers/Nous/crates/nexus-service/Cargo.toml .layers/Nous/crates/nexus-service/Cargo.lock ./
@@ -30,7 +37,7 @@ RUN sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.l
     && rm -rf /var/lib/apt/lists/*
 COPY --from=dependencies /opt/mingzheng/node_modules node_modules
 COPY src src
-COPY public public
+COPY --from=web-build /opt/mingzheng/public public
 COPY data data
 ENV HOST=0.0.0.0 PORT=4173 STATE_DIR=/var/lib/mingzheng
 EXPOSE 4173

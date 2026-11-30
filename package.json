@@ -9,6 +9,8 @@
     "start": "bun src/server/index.ts",
     "dev": "bun --watch src/server/index.ts",
     "check": "tsc --noEmit",
+    "web:dev": "bun run --cwd web dev",
+    "web:build": "bun run --cwd web build",
     "mcp:verify": "bun scripts/verify-mcp.ts",
     "skills:pack": "python3 scripts/pack-skills.py",
     "agent:collect": "python3 scripts/collect-agent-export.py"

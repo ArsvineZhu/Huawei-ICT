@@ -3,33 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#231b1e">
-  <meta name="description" content="明证金融证据工作台，按披露时点复核税前利润情景。">
-  <title>明证 · 金融证据工作台</title>
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem("mingzheng-color-scheme");
+      if (saved === "light" || saved === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch {}
+  </script>
+  <meta name="description" content="明证金融证据工作台，按披露时点与可核验依据复算税前利润情景。">
+  <title>明证金融证据工作台</title>
   <link rel="icon" href="/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css">
-  <script type="module" src="/app.js"></script>
+  <script type="module" crossorigin src="/assets/index-kgJ32PLa.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-DEI94BKf.css">
 </head>
 <body>
-  <a class="skip" href="#main">跳到工作区</a>
-  <div class="shell">
-    <aside class="sidebar" aria-label="主导航">
-      <a class="brand" href="#overview" aria-label="明证工作台首页">
-        <img src="/mark.svg" alt="" width="36" height="36">
-        <span><strong>明证</strong><small>金融证据工作台</small></span>
-      </a>
-      <div class="sidebar-group">
-        <p class="sidebar-label">工作区</p>
-        <nav id="navigation" aria-label="工作区页面"></nav>
-      </div>
-      <div id="sidebar-footer" class="sidebar-footer"></div>
-    </aside>
-    <div class="workspace">
-      <header class="topbar" id="topbar"></header>
-      <main id="main" tabindex="-1" class="main"><p class="loading" role="status">正在读取披露资料…</p></main>
-    </div>
-  </div>
-  <dialog id="drawer" class="drawer" aria-labelledby="drawer-title"></dialog>
-  <div id="notice" class="notice" role="status" aria-live="polite"></div>
+  <div id="root"></div>
 </body>
 </html>

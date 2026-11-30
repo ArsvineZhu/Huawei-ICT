@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { resolve } from "node:path";
+import { resolve, sep } from "node:path";
 import { errorCode } from "@themelios/core";
 import { AppError, sameSecret } from "./storage";
 import { KnowledgeError } from "@nous/knowledge";
@@ -95,6 +95,11 @@ function blobResponse(request: Request, file: Blob) {
   return new Response(request.method === "HEAD" ? null : file, { headers: { "Content-Type": file.type, "Accept-Ranges": "bytes", "Content-Length": String(file.size) } });
 }
 
+const mcpTools = [
+  "evidence_search", "evidence_get", "fact_submit", "finance_review", "finance_recompute",
+  "revision_preview", "ontology_propose", "ontology_assess", "knowledge_impact", "review_request",
+] as const;
+
 const server = Bun.serve({
   hostname: host,
   port: Number(Bun.env.PORT ?? 4173),
@@ -112,7 +117,7 @@ const server = Bun.serve({
         const origin = request.headers.get("Origin");
         if (origin && origin !== url.origin) throw new AppError(403, "ORIGIN_REJECTED", "请求来源与工作台不一致。");
       }
-      if (method === "GET" && path === "/api/health") return json({ ok: true, nexent: app.nexentStatus() });
+      if (method === "GET" && path === "/api/health") return json({ ok: true, nexent: app.nexentStatus(), mcp: { endpoint: "/mcp", tools: mcpTools } });
       if (method === "GET" && path === "/api/cases") return json({ cases: app.listCases(), asOf: app.today(), nexent: app.nexentStatus() });
       if (method === "GET" && path === "/api/workbench") return json(await app.workbench(query()));
       if (method === "GET" && path === "/api/graph") return json(addReferenceStandards(app.knowledge.graph(query())));
@@ -242,9 +247,14 @@ const server = Bun.serve({
         }
       }
       if ((method === "GET" || method === "HEAD") && !path.startsWith("/api/")) {
-        const asset = path === "/" ? "index.html" : parts[1];
-        if (asset && parts.length === 2 && /^[\w.-]+\.(html|css|js|svg|png|woff2)$/.test(asset)) {
-          return await fileResponse(request, resolve(root, "public", asset));
+        const publicDir = resolve(root, "public");
+        const relative = path === "/" ? "index.html" : path.replace(/^\/+/, "");
+        const target = resolve(publicDir, relative);
+        if (
+          (target === resolve(publicDir, "index.html") || target.startsWith(publicDir + sep)) &&
+          /\.(html|css|js|svg|png|woff2|json|ico|map)$/.test(target)
+        ) {
+          return await fileResponse(request, target);
         }
       }
       throw new AppError(404, "NOT_FOUND", "找不到该页面或操作。");
